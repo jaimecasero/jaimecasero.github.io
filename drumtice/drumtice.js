@@ -591,7 +591,25 @@ function renderBeat() {
 
 ///////////////INPUT HANDLING/////////////////////////////////////////
 
+// Numpad keys mirror the 4x4 on-screen pad grid (top row of pads = 7 8 9 -)
+const NUMPAD_PAD_MAP = {
+    Numpad7: CRASH_CYMBAL_1, Numpad8: HIGH_TOM, Numpad9: LOW_MID_TOM, NumpadSubtract: CRASH_CYMBAL_2,
+    Numpad4: PEDAL_HIHAT_MIDI, Numpad5: OPEN_HI_HAT_MIDI, Numpad6: CLOSED_HIHAT_MIDI, NumpadAdd: RIDE_CYMBAL_1,
+    Numpad1: ACOUSTIC_SNARE_MIDI, Numpad2: ELECTRIC_SNARE_MIDI, Numpad3: ELECTRIC_SNARE_MIDI, NumpadEnter: SIDE_STICK_MIDI,
+    NumpadDivide: PEDAL_HIHAT_MIDI, NumpadMultiply: ACOUSTIC_BASS_DRUM_MIDI, Numpad0: ACOUSTIC_BASS_DRUM_MIDI, NumpadDecimal: LOW_FLOOR_TOM_MIDI,
+};
+
 function keyDownHandler(event) {
+    const padNote = NUMPAD_PAD_MAP[event.code];
+    if (padNote !== undefined) {
+        event.preventDefault();
+        if (!event.repeat) {
+            document.dispatchEvent(new CustomEvent(USER_NOTE_ON_HIT_EVENT, {
+                detail: {midiNote: padNote, pressure: event.pressure}
+            }));
+        }
+        return;
+    }
     let keyPressed = String.fromCharCode(event.keyCode);
     let midiNote = 0;
     switch (keyPressed) {
