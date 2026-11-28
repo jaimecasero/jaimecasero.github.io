@@ -278,6 +278,8 @@ function start() {
     currentNoteIndex = 0;
     mistakesText.value = INITIAL_MISTAKES;
     scoreText.value = 0;
+    totalScore = 0;
+    resetBarRecording();
     changeBpm();
     renderBeat();
 }
@@ -373,7 +375,10 @@ function scheduleNote(index, when) {
     }
 
     // Delay UI update slightly to match audio
-    setTimeout(() => renderNextColumn(index), (when - audioCtx.currentTime) * 1000);
+    setTimeout(() => {
+        onColumnTick(index);
+        renderNextColumn(index);
+    }, (when - audioCtx.currentTime) * 1000);
 }
 
 function stop() {
@@ -387,8 +392,10 @@ function playPause() {
 
     if (isPlaying) {
         stop();
+        resetBarRecording();
         playButton.value = "Play";
     } else {
+        resetBarRecording();
         startPlayback();
         playButton.value = "Pause";
     }
@@ -406,6 +413,93 @@ async function renderNextColumn(currentTime) {
         prevTd = footRow.getElementsByTagName("td")[currentTime - 1];
     }
     prevTd.style.background = "white";
+}
+
+///////////////USER INPUT RECORDING/////////////////////////////////////
+
+let totalScore = 0;
+let tickColumn = -1;      // column last reached by the playhead
+let tickTime = 0;         // performance.now() when that column was reached
+let barOkCount = 0;
+let barHits = new Set();  // "clefIndex:column" already recorded in this bar
+let nextBarHits = [];     // hits that rounded into the next bar's first column
+
+function resetBarRecording() {
+    tickColumn = -1;
+    barOkCount = 0;
+    barHits.clear();
+    nextBarHits = [];
+    clearUserHitMarks();
+}
+
+function clearUserHitMarks() {
+    document.querySelectorAll("#clefTable .user-hit").forEach(el => el.remove());
+}
+
+// True when the groove (respecting the selected level) has a note on that staff row and column
+function grooveHasNote(clefIndex, column) {
+    const ppq = midiData.header.ppq;
+    const matchTick = column * getGridStep();
+    return midiData.tracks[drumTrack].notes.some(n => {
+        if (n.ticks !== matchTick || midiToClefIndex(n.midi) !== clefIndex) return false;
+        if (selectedLevel === 1) return LEVEL1_INSTRUMENTS.includes(n.midi) && matchTick % ppq === 0;
+        if (selectedLevel === 2) return LEVEL2_INSTRUMENTS.includes(n.midi) && matchTick % (ppq / 2) === 0;
+        if (selectedLevel === 3) return LEVEL3_INSTRUMENTS.includes(n.midi) && matchTick % (ppq / 4) === 0;
+        return true;
+    });
+}
+
+function scoreMultiplier() {
+    return parseInt(bpmSelect.value) / 60;
+}
+
+function onColumnTick(index) {
+    if (index === 0 && tickColumn >= 0) {
+        // previous bar finished: award points for correct hits
+        totalScore += barOkCount * scoreMultiplier();
+        scoreText.value = Math.round(totalScore);
+        barOkCount = 0;
+        barHits.clear();
+        clearUserHitMarks();
+        const pending = nextBarHits;
+        nextBarHits = [];
+        tickColumn = 0;
+        tickTime = performance.now();
+        pending.forEach(h => registerUserHit(h.clefIndex, 0));
+    }
+    tickColumn = index;
+    tickTime = performance.now();
+}
+
+function recordUserHit(midiNote) {
+    if (!isPlaying || tickColumn < 0 || !midiData || !midiData.tracks[drumTrack]) return;
+    const clefIndex = midiToClefIndex(midiNote);
+    if (clefIndex === undefined) return;
+    // snap to the nearest time slot around the playhead
+    const slots = Math.round((performance.now() - tickTime) / sound_delay);
+    const column = tickColumn + slots;
+    if (column >= CLEF_COLUMNS) {
+        nextBarHits.push({clefIndex: clefIndex});
+        return;
+    }
+    registerUserHit(clefIndex, Math.max(column, 0));
+}
+
+function registerUserHit(clefIndex, column) {
+    const key = clefIndex + ":" + column;
+    if (barHits.has(key)) return;
+    barHits.add(key);
+    const ok = grooveHasNote(clefIndex, column);
+    if (ok) {
+        barOkCount++;
+    } else {
+        document.dispatchEvent(new CustomEvent(USER_FAILED_EVENT));
+    }
+    const cell = getClefCell(clefIndex, column);
+    if (cell) {
+        cell.insertAdjacentHTML("beforeend",
+            "<span class='user-hit " + (ok ? "user-hit-ok" : "user-hit-bad") + "'>&#9679;</span>");
+    }
 }
 
 function nextNote() {
@@ -497,7 +591,25 @@ function renderBeat() {
 
 ///////////////INPUT HANDLING/////////////////////////////////////////
 
+// Numpad keys mirror the 4x4 on-screen pad grid (top row of pads = 7 8 9 -)
+const NUMPAD_PAD_MAP = {
+    Numpad7: CRASH_CYMBAL_1, Numpad8: HIGH_TOM, Numpad9: LOW_MID_TOM, NumpadSubtract: CRASH_CYMBAL_2,
+    Numpad4: PEDAL_HIHAT_MIDI, Numpad5: OPEN_HI_HAT_MIDI, Numpad6: CLOSED_HIHAT_MIDI, NumpadAdd: RIDE_CYMBAL_1,
+    Numpad1: ACOUSTIC_SNARE_MIDI, Numpad2: ELECTRIC_SNARE_MIDI, Numpad3: ELECTRIC_SNARE_MIDI, NumpadEnter: SIDE_STICK_MIDI,
+    NumpadDivide: PEDAL_HIHAT_MIDI, NumpadMultiply: ACOUSTIC_BASS_DRUM_MIDI, Numpad0: ACOUSTIC_BASS_DRUM_MIDI, NumpadDecimal: LOW_FLOOR_TOM_MIDI,
+};
+
 function keyDownHandler(event) {
+    const padNote = NUMPAD_PAD_MAP[event.code];
+    if (padNote !== undefined) {
+        event.preventDefault();
+        if (!event.repeat) {
+            document.dispatchEvent(new CustomEvent(USER_NOTE_ON_HIT_EVENT, {
+                detail: {midiNote: padNote, pressure: event.pressure}
+            }));
+        }
+        return;
+    }
     let keyPressed = String.fromCharCode(event.keyCode);
     let midiNote = 0;
     switch (keyPressed) {
@@ -612,6 +724,7 @@ function isSameNote(midiNote1, midiNote2) {
 
 function playMidiNote(event,adjustedMidiNote) {
     audioCtx.resume();
+    recordUserHit(adjustedMidiNote);
     //console.log(event);
     //playExtMidiNote(adjustedMidiNote, event.pressure);
     let pressure = event.pressure;
