@@ -86,7 +86,7 @@
         <div class="controls-actions">
             <input type="button" id="playButton" value="Play" onmousedown="playPause()" title="will play current Toque">
             <input type="button" id="togglePadButton" value="Hide Pads" onclick="togglePads()">
-            <input type="button" id="connectMidiButton" value="MIDI" onclick="connectMIDI()" title="Connect BLE MIDI device">
+            <input type="button" id="connectMidiButton" value="MIDI" onclick="connectMIDI()" title="Enable MIDI input">
             <label for="metronomeVolume">Met</label>
             <input type="range" id="metronomeVolume" min="0" max="100" value="80" oninput="changeMetronomeVolume(this.value)" title="Metronome volume">
             <label for="drumsVolume">Drums</label>
@@ -125,6 +125,8 @@
             </select>
         </div>
     </div>
+
+    <div id="midiStatus" role="status" aria-live="polite">Connect Bluetooth MIDI in your system's MIDI settings, then tap MIDI.</div>
 
     <div class="score-bar">
         <div class="score-item">
