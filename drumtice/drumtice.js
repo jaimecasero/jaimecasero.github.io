@@ -7,7 +7,6 @@ const soundFiles = [
 
 const USER_NOTE_ON_HIT_EVENT = "user_note_on_hit";
 const USER_FAILED_EVENT = "user_failed";
-const MIDI_SELECTED_EVENT = "midi_selected";
 
 const WHOLE_CHAR = "&#119133;";
 const HALF_CHAR = "&#119134;";
@@ -123,7 +122,6 @@ let footRow;
         // #document has its nodes
         console.log("init");
         initOscillators();
-        connectMIDI();
         //initOscillators();
         //cache DOM elements for better performance
         clefTable = document.getElementById('clefTable');
@@ -143,7 +141,6 @@ let footRow;
         document.addEventListener(USER_NOTE_ON_HIT_EVENT, midiNoteDown, false);
         document.addEventListener(USER_FAILED_EVENT, renderUserFailed, false);
         document.addEventListener(USER_FAILED_EVENT, vibrateAction, false);
-        document.addEventListener(MIDI_SELECTED_EVENT, connectMIDI, false);
 
 
         for (let i = 0; i < clefTable.getElementsByTagName("tr").length; i++) {
@@ -697,7 +694,7 @@ function evaluateUserInput(midiNote, hitTime) {
 
 function midiNoteDown(event) {
     let midiNote = event.detail.midiNote;
-    const pressure = ((event.pressure == null) ? KEYBOARD_GAIN : event.pressure);
+    const pressure = ((event.detail.pressure == null) ? KEYBOARD_GAIN : event.detail.pressure);
     let matched = false;
     event.pressure = pressure;
     const hitTime = event.detail.time;
@@ -728,7 +725,7 @@ function playMidiNote(event,adjustedMidiNote) {
     //console.log(event);
     //playExtMidiNote(adjustedMidiNote, event.pressure);
     let pressure = event.pressure;
-    if (pressure === 1) {
+    if (pressure === 1 && event.type !== USER_NOTE_ON_HIT_EVENT) {
         pressure = 0.5;
     }
     if (adjustedMidiNote === ACOUSTIC_BASS_DRUM_MIDI) {
@@ -848,31 +845,52 @@ function onMIDIFailure() {
 
 //////////////////////  midi INPUT //////////////////////
 
-// create web audio api context
+let midiInputAccess;
 
 async function connectMIDI() {
     if (!navigator.requestMIDIAccess) {
-        console.error("Web MIDI API is not supported in this browser.");
+        setMidiStatus(window.isSecureContext
+            ? "Web MIDI is unavailable in this browser. Try a supported browser."
+            : "MIDI requires HTTPS or localhost.");
         return;
     }
 
+    const button = document.getElementById('connectMidiButton');
+    button.disabled = true;
+    audioCtx.resume().catch(error => console.error("Could not resume audio:", error));
     try {
-        const midiAccess = await navigator.requestMIDIAccess({sysex: true});
-        console.log("MIDI Access Granted");
-
-        // List all available MIDI inputs
-        for (let input of midiAccess.inputs.values()) {
-            console.log(`MIDI Device Found: ${input.name}`);
-            input.onmidimessage = handleMIDIMessage;
+        if (!midiInputAccess) {
+            midiInputAccess = await navigator.requestMIDIAccess();
+            midiInputAccess.onstatechange = updateMidiInputs;
         }
-
-        // Handle device connection/disconnection
-        midiAccess.onstatechange = (event) => {
-            console.log(`MIDI Device: ${event.port.name}, State: ${event.port.state}`);
-        };
+        updateMidiInputs();
     } catch (error) {
-        console.error("MIDI Access Denied:", error);
+        console.error("Could not access MIDI devices:", error);
+        setMidiStatus(error.name === 'NotAllowedError' || error.name === 'SecurityError'
+            ? "MIDI access blocked. Allow MIDI in browser site settings, then tap MIDI again."
+            : "Could not access MIDI devices. Check browser and device settings, then try again.");
+    } finally {
+        button.disabled = false;
     }
+}
+
+function setMidiStatus(message) {
+    document.getElementById('midiStatus').textContent = message;
+}
+
+function updateMidiInputs() {
+    const names = [];
+    for (const input of midiInputAccess.inputs.values()) {
+        if (input.state === 'connected') {
+            input.onmidimessage = handleMIDIMessage;
+            names.push(input.name || 'MIDI input');
+        } else {
+            input.onmidimessage = null;
+        }
+    }
+    setMidiStatus(names.length
+        ? `MIDI connected: ${names.join(', ')}`
+        : "No MIDI inputs found. Connect Bluetooth MIDI in your system's MIDI settings, then tap MIDI again.");
 }
 
 function handleMIDIMessage(event) {
@@ -882,12 +900,9 @@ function handleMIDIMessage(event) {
         document.dispatchEvent(new CustomEvent(USER_NOTE_ON_HIT_EVENT, {
             detail: {
                 midiNote: key,
-                pressure: velocity,
+                pressure: velocity / 127,
             }
         }));
-    }
-    if (messageType === 0x80 || (messageType === 0x90 && velocity === 0)) {
-        playMidiNoteOff(currentNote);
     }
 }
 
