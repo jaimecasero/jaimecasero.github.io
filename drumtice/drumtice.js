@@ -906,6 +906,132 @@ function handleMIDIMessage(event) {
     }
 }
 
+const BLE_MIDI_SERVICE = "03b80e5a-ede8-4b33-a751-6ce34ec4c700";
+const BLE_MIDI_CHARACTERISTIC = "7772e5db-3868-4112-a1a9-f2669d106bf3";
+let bluetoothMidiDevice;
+let bluetoothMidiCharacteristic;
+let bluetoothMidiInSysEx = false;
+
+function setBluetoothMidiStatus(message) {
+    document.getElementById('bluetoothMidiStatus').textContent = message;
+}
+
+function bluetoothMidiDisconnected() {
+    if (bluetoothMidiCharacteristic) {
+        bluetoothMidiCharacteristic.removeEventListener('characteristicvaluechanged', handleBluetoothMidiPacket);
+        bluetoothMidiCharacteristic = null;
+    }
+    if (bluetoothMidiDevice) {
+        bluetoothMidiDevice.removeEventListener('gattserverdisconnected', bluetoothMidiDisconnected);
+        bluetoothMidiDevice = null;
+    }
+    bluetoothMidiInSysEx = false;
+    document.getElementById('connectBluetoothMidiButton').value = 'Bluetooth MIDI';
+    setBluetoothMidiStatus('Bluetooth MIDI disconnected. Tap Bluetooth MIDI to reconnect.');
+}
+
+async function connectBluetoothMIDI() {
+    if (!navigator.bluetooth) {
+        setBluetoothMidiStatus(window.isSecureContext
+            ? 'Web Bluetooth is unavailable. Try Chrome on Android.'
+            : 'Bluetooth MIDI requires HTTPS or localhost.');
+        return;
+    }
+
+    if (bluetoothMidiDevice && bluetoothMidiDevice.gatt.connected) {
+        bluetoothMidiDevice.gatt.disconnect();
+        bluetoothMidiDisconnected();
+        return;
+    }
+
+    const button = document.getElementById('connectBluetoothMidiButton');
+    button.disabled = true;
+    audioCtx.resume().catch(error => console.error("Could not resume audio:", error));
+    try {
+        setBluetoothMidiStatus('Choose a Bluetooth MIDI device.');
+        const device = await navigator.bluetooth.requestDevice({
+            filters: [{ services: [BLE_MIDI_SERVICE] }]
+        });
+        bluetoothMidiDevice = device;
+        device.addEventListener('gattserverdisconnected', bluetoothMidiDisconnected);
+        setBluetoothMidiStatus('Connecting to Bluetooth MIDI...');
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(BLE_MIDI_SERVICE);
+        const characteristic = await service.getCharacteristic(BLE_MIDI_CHARACTERISTIC);
+        bluetoothMidiCharacteristic = characteristic;
+        characteristic.addEventListener('characteristicvaluechanged', handleBluetoothMidiPacket);
+        await characteristic.startNotifications();
+        if (!device.gatt.connected || bluetoothMidiDevice !== device) {
+            throw new Error('Device disconnected during setup');
+        }
+        button.value = 'Disconnect BT';
+        setBluetoothMidiStatus(`Bluetooth MIDI connected: ${device.name || 'MIDI device'}`);
+    } catch (error) {
+        console.error('Could not connect Bluetooth MIDI:', error);
+        if (bluetoothMidiDevice && bluetoothMidiDevice.gatt.connected) {
+            bluetoothMidiDevice.gatt.disconnect();
+        }
+        bluetoothMidiDisconnected();
+        setBluetoothMidiStatus(error.name === 'NotFoundError'
+            ? 'No Bluetooth MIDI device selected. Make sure it is on and advertising, then try again.'
+            : 'Bluetooth MIDI connection failed. Check Bluetooth permissions and device, then try again.');
+    } finally {
+        button.disabled = false;
+    }
+}
+
+function handleBluetoothMidiPacket(event) {
+    const value = event.target.value;
+    if (value.byteLength < 2 || (value.getUint8(0) & 0xC0) !== 0x80) return;
+
+    let index = 1;
+    let runningStatus = 0;
+    let needsTimestamp = !bluetoothMidiInSysEx;
+    while (index < value.byteLength) {
+        let byte = value.getUint8(index);
+        if (needsTimestamp || (byte & 0x80)) {
+            if (!(byte & 0x80) || ++index >= value.byteLength) return;
+            byte = value.getUint8(index);
+        }
+        needsTimestamp = false;
+
+        if (bluetoothMidiInSysEx) {
+            if (byte === 0xF7) bluetoothMidiInSysEx = false;
+            else if (byte & 0x80 && byte < 0xF8) return;
+            index++;
+            continue;
+        }
+
+        let status = runningStatus;
+        if (byte & 0x80) {
+            status = byte;
+            index++;
+            if (status < 0xF0) runningStatus = status;
+            if (status === 0xF0) {
+                bluetoothMidiInSysEx = true;
+                continue;
+            }
+        }
+        if (!status) return;
+
+        let dataLength;
+        if (status < 0xF0) {
+            dataLength = (status & 0xE0) === 0xC0 ? 1 : 2;
+        } else {
+            dataLength = status === 0xF2 ? 2 : (status === 0xF1 || status === 0xF3 ? 1 : 0);
+            needsTimestamp = true;
+        }
+        if (index + dataLength > value.byteLength) return;
+        const data = [status];
+        for (let i = 0; i < dataLength; i++) {
+            const dataByte = value.getUint8(index++);
+            if (dataByte & 0x80) return;
+            data.push(dataByte);
+        }
+        if (status < 0xF0) handleMIDIMessage({data});
+    }
+}
+
 function togglePads() {
     const padTable = document.getElementById('padTable');
     const toggleBtn = document.getElementById('togglePadButton');

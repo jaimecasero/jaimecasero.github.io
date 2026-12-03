@@ -126,7 +126,11 @@
         </div>
     </div>
 
-    <div id="midiStatus" role="status" aria-live="polite">Connect Bluetooth MIDI in your system's MIDI settings, then tap MIDI.</div>
+    <div id="midiStatus" role="status" aria-live="polite">For system MIDI devices, connect them first, then tap MIDI.</div>
+    <div class="bluetooth-midi">
+        <input type="button" id="connectBluetoothMidiButton" value="Bluetooth MIDI" onclick="connectBluetoothMIDI()">
+        <div id="bluetoothMidiStatus" role="status" aria-live="polite">Connect a BLE MIDI device directly.</div>
+    </div>
 
     <div class="score-bar">
         <div class="score-item">
