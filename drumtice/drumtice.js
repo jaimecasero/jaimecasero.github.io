@@ -40,6 +40,7 @@ const RIDE_CYMBAL_1=51;
 const CHINESE_CYMBAL=52;
 const RIDE_BELL=53;
 const SPLASH_CYMBAL=55;
+const COWBELL=56;
 const CRASH_CYMBAL_2=57;
 const INITIAL_MISTAKES = 0;
 
@@ -56,7 +57,7 @@ const ACCENT_VELOCITY_MIN = 101;
 // 8: (empty)                            9: Kick/Bass drum
 // 10: (empty)                           11: Pedal Hi-hat
 const DRUM_MIDI_CODE = [
-    [CRASH_CYMBAL_1,CHINESE_CYMBAL,SPLASH_CYMBAL,CRASH_CYMBAL_2],
+    [CRASH_CYMBAL_1,CHINESE_CYMBAL,SPLASH_CYMBAL,COWBELL,CRASH_CYMBAL_2],
     [CLOSED_HIHAT_MIDI,OPEN_HI_HAT_MIDI],
     [RIDE_CYMBAL_1,RIDE_BELL],
     [HIGH_TOM],
@@ -89,7 +90,7 @@ const LEVEL1_INSTRUMENTS = [
 ];
 // Level 2: + cymbals
 const LEVEL2_INSTRUMENTS = LEVEL1_INSTRUMENTS.concat([
-    CRASH_CYMBAL_1, CRASH_CYMBAL_2, CHINESE_CYMBAL, SPLASH_CYMBAL,
+    CRASH_CYMBAL_1, CRASH_CYMBAL_2, CHINESE_CYMBAL, SPLASH_CYMBAL, COWBELL,
     RIDE_CYMBAL_1, RIDE_BELL
 ]);
 // Level 3: + toms
@@ -99,6 +100,13 @@ const LEVEL3_INSTRUMENTS = LEVEL2_INSTRUMENTS.concat([
 ]);
 let timerID; // global or scoped outside functions
 let isPlaying = false;
+let playbackGeneration = 0;
+let loadGeneration = 0;
+let importedSong = null;
+let usingImportedSong = false;
+let importedSteps = CLEF_COLUMNS;
+let displayedStep = 0;
+let loadedBeatValue = null;
 
 ////////DOM CACHING//////////////////
 var clefTable;
@@ -199,20 +207,120 @@ function noteDurationToSymbol(duration, ppq) {
 
 
 async function loadSong() {
-    const response = await fetch("midi/" + beatSelect.value + ".mid");
-    const arrayBuffer = await response.arrayBuffer();
-    midiData = new Midi(arrayBuffer);
-    console.log(midiData);
-    for (let i = 0; i < midiData.tracks.length; i++) {
-        //only add tracks with notes
-        if (midiData.tracks[i].instrument.percussion) {
-            drumTrack = i;
-            console.log("identified drumTrack:" + drumTrack);
-            break;
+    const request = ++loadGeneration;
+    const selected = beatSelect.value;
+    try {
+        if (selected === '__imported__' && importedSong) {
+            applySong(importedSong.data, importedSong.track, true, importedSong.steps);
+            setSongTempo(importedSong.data);
+        } else {
+            const response = await fetch("midi/" + selected + ".mid");
+            if (!response.ok) throw new Error("Could not fetch the selected track.");
+            const arrayBuffer = await response.arrayBuffer();
+            if (request !== loadGeneration) return;
+            const data = new Midi(arrayBuffer);
+            const track = data.tracks.findIndex(t => t.instrument.percussion);
+            if (track < 0) throw new Error("No drum track found.");
+            applySong(data, track, false, CLEF_COLUMNS);
         }
+        loadedBeatValue = selected;
+        document.getElementById('songStatus').textContent = '';
+    } catch (error) {
+        if (request !== loadGeneration) return;
+        console.error("Could not load track:", error);
+        document.getElementById('songStatus').textContent = "Could not load track: " + error.message;
+        if (loadedBeatValue !== null) beatSelect.value = loadedBeatValue;
     }
+}
 
+function applySong(data, track, imported, steps) {
+    stop();
+    isPlaying = false;
+    playButton.value = "Play";
+    midiData = data;
+    drumTrack = track;
+    usingImportedSong = imported;
+    importedSteps = steps;
+    displayedStep = 0;
     start();
+}
+
+function setSongTempo(data) {
+    const tempo = data.header.tempos && data.header.tempos[0];
+    if (!tempo || !Number.isFinite(tempo.bpm) || tempo.bpm <= 0) return;
+    const bpm = Math.round(tempo.bpm);
+    let option = Array.from(bpmSelect.options).find(item => Number(item.value) === bpm);
+    if (!option) {
+        option = document.createElement('option');
+        option.value = String(bpm);
+        option.textContent = bpm + ' BPM';
+        bpmSelect.appendChild(option);
+    }
+    bpmSelect.value = option.value;
+    changeBpm();
+}
+
+function validateImportedSong(data) {
+    const header = data.header;
+    if (!header || !Number.isFinite(header.ppq) || header.ppq <= 0 || header.ppq % 4 !== 0) {
+        throw new Error("Unsupported MIDI timing.");
+    }
+    if ((header.timeSignatures || []).length > 1 || (header.tempos || []).length > 1) {
+        throw new Error("Tracks with tempo or time signature changes are not supported.");
+    }
+    const signature = header.timeSignatures && header.timeSignatures[0];
+    const ts = signature ? signature.timeSignature : [4, 4];
+    const barSteps = ts[0] * 16 / ts[1];
+    if (!Number.isInteger(barSteps) || barSteps < 1) {
+        throw new Error("Unsupported time signature.");
+    }
+    const drumTracks = data.tracks.map((t, i) => t.instrument.percussion && t.notes.length > 0 ? i : -1)
+        .filter(i => i >= 0);
+    if (drumTracks.length === 0) throw new Error("No drum notes found in the MIDI file.");
+    if (drumTracks.length > 1) throw new Error("Multiple drum tracks are not supported.");
+    const track = drumTracks[0];
+    const notes = data.tracks[track].notes;
+    const step = header.ppq / 4;
+    if (notes.some(note => !Number.isFinite(note.ticks) || note.ticks < 0 || note.ticks % step !== 0)) {
+        throw new Error("Drum notes must be aligned to a sixteenth-note grid.");
+    }
+    if (notes.some(note => midiToClefIndex(note.midi) === undefined)) {
+        throw new Error("The MIDI file contains unsupported drum instruments.");
+    }
+    const lastTick = notes.reduce((max, note) => Math.max(max, note.ticks), 0);
+    const steps = Math.ceil((lastTick / step + 1) / barSteps) * barSteps;
+    return { track, steps };
+}
+
+async function importSong(input) {
+    const file = input.files[0];
+    if (!file) return;
+    const request = ++loadGeneration;
+    try {
+        const arrayBuffer = await file.arrayBuffer();
+        if (request !== loadGeneration) return;
+        const data = new Midi(arrayBuffer);
+        const { track, steps } = validateImportedSong(data);
+        let option = Array.from(beatSelect.options).find(item => item.value === '__imported__');
+        if (!option) {
+            option = document.createElement('option');
+            option.value = '__imported__';
+            beatSelect.appendChild(option);
+        }
+        option.textContent = file.name.replace(/\.(mid|midi)$/i, '') || 'Imported track';
+        importedSong = { data, track, steps };
+        beatSelect.value = option.value;
+        loadedBeatValue = option.value;
+        applySong(data, track, true, steps);
+        setSongTempo(data);
+        document.getElementById('songStatus').textContent = 'Loaded: ' + file.name;
+    } catch (error) {
+        if (request !== loadGeneration) return;
+        console.error("Could not import MIDI:", error);
+        document.getElementById('songStatus').textContent = "Could not load MIDI: " + error.message;
+    } finally {
+        input.value = '';
+    }
 }
 
 function resetClefCell(clefIndex, column) {
@@ -265,6 +373,7 @@ function getBarBeats() {
 // Grid step: bar fits in 16 cols at 16th-note resolution if barBeats<=4,
 // otherwise use 8th-note resolution so longer bars still fit
 function getGridStep() {
+    if (usingImportedSong) return midiData.header.ppq / 4;
     if (getBarBeats() <= 4) {
         return midiData.header.ppq / 4; // 16th-note columns
     }
@@ -301,15 +410,25 @@ let drumsVolume = 0.8;
 function changeMetronomeVolume(val) { metronomeVolume = val / 100; }
 function changeDrumsVolume(val) { drumsVolume = val / 100; }
 
-function startPlayback() {
-    nextNoteTime = audioCtx.currentTime;
-    audioCtx.resume().then(() => {
-        loadSounds().then(() => {
-            currentTime = 0;
-            nextNoteTime = audioCtx.currentTime;
-            scheduler();
-        });
-    });
+async function startPlayback() {
+    const generation = playbackGeneration;
+    displayedStep = 0;
+    renderBeat();
+    try {
+        await audioCtx.resume();
+        await loadSounds();
+        if (generation !== playbackGeneration) return;
+        currentTime = 0;
+        nextNoteTime = audioCtx.currentTime;
+        scheduler();
+    } catch (error) {
+        if (generation !== playbackGeneration) return;
+        console.error("Could not start playback:", error);
+        document.getElementById('songStatus').textContent = "Could not start playback: " + error.message;
+        stop();
+        isPlaying = false;
+        playButton.value = "Play";
+    }
 }
 
 async function loadSounds() {
@@ -331,11 +450,13 @@ function scheduler() {
 }
 
 function scheduleNote(index, when) {
+    const generation = playbackGeneration;
     // Play metronome click on quarter-note beats
-    const metronomeInterval = midiData && getBarBeats() > 4 ? 2 : 4;
+    const metronomeInterval = usingImportedSong ? 4 : (midiData && getBarBeats() > 4 ? 2 : 4);
     if (index % metronomeInterval === 0 && metronomeVolume > 0) {
         const source = audioCtx.createBufferSource();
-        source.buffer = audioBuffers[index === 0 ? 0 : 1];
+        const barSteps = usingImportedSong ? getBarBeats() * 4 : CLEF_COLUMNS;
+        source.buffer = audioBuffers[index % barSteps === 0 ? 0 : 1];
         const gainNode = audioCtx.createGain();
         gainNode.gain.value = metronomeVolume;
         source.connect(gainNode).connect(audioCtx.destination);
@@ -364,7 +485,7 @@ function scheduleNote(index, when) {
                     const midiNote = note.midi;
                     const force = note.velocity * drumsVolume;
                     setTimeout(() => {
-                        playOscillatorNote(midiNote, force);
+                        if (generation === playbackGeneration) playOscillatorNote(midiNote, force);
                     }, delaySeconds * 1000);
                 }
             }
@@ -373,12 +494,14 @@ function scheduleNote(index, when) {
 
     // Delay UI update slightly to match audio
     setTimeout(() => {
+        if (generation !== playbackGeneration) return;
         onColumnTick(index);
-        renderNextColumn(index);
+        renderNextColumn(index % CLEF_COLUMNS);
     }, (when - audioCtx.currentTime) * 1000);
 }
 
 function stop() {
+    playbackGeneration++;
     if (timerID) {
         clearTimeout(timerID);
         timerID = null;
@@ -436,7 +559,7 @@ function clearUserHitMarks() {
 // True when the groove (respecting the selected level) has a note on that staff row and column
 function grooveHasNote(clefIndex, column) {
     const ppq = midiData.header.ppq;
-    const matchTick = column * getGridStep();
+    const matchTick = (displayedStep + column) * getGridStep();
     return midiData.tracks[drumTrack].notes.some(n => {
         if (n.ticks !== matchTick || midiToClefIndex(n.midi) !== clefIndex) return false;
         if (selectedLevel === 1) return LEVEL1_INSTRUMENTS.includes(n.midi) && matchTick % ppq === 0;
@@ -451,12 +574,16 @@ function scoreMultiplier() {
 }
 
 function onColumnTick(index) {
-    if (index === 0 && tickColumn >= 0) {
+    const pageStart = Math.floor(index / CLEF_COLUMNS) * CLEF_COLUMNS;
+    const column = index - pageStart;
+    if (tickColumn >= 0 && (pageStart !== displayedStep || index === 0)) {
         // previous bar finished: award points for correct hits
         totalScore += barOkCount * scoreMultiplier();
         scoreText.value = Math.round(totalScore);
         barOkCount = 0;
         barHits.clear();
+        displayedStep = pageStart;
+        renderBeat();
         clearUserHitMarks();
         const pending = nextBarHits;
         nextBarHits = [];
@@ -464,7 +591,7 @@ function onColumnTick(index) {
         tickTime = performance.now();
         pending.forEach(h => registerUserHit(h.clefIndex, 0));
     }
-    tickColumn = index;
+    tickColumn = column;
     tickTime = performance.now();
 }
 
@@ -475,7 +602,8 @@ function recordUserHit(midiNote) {
     // snap to the nearest time slot around the playhead
     const slots = Math.round((performance.now() - tickTime) / sound_delay);
     const column = tickColumn + slots;
-    if (column >= CLEF_COLUMNS) {
+    const pageLength = usingImportedSong ? Math.min(CLEF_COLUMNS, importedSteps - displayedStep) : CLEF_COLUMNS;
+    if (column >= pageLength) {
         nextBarHits.push({clefIndex: clefIndex});
         return;
     }
@@ -502,21 +630,22 @@ function registerUserHit(clefIndex, column) {
 function nextNote() {
     nextNoteTime += sound_delay / 1000;
     currentTime++;
-    if (currentTime >= CLEF_COLUMNS) currentTime = 0;
+    if (currentTime >= (usingImportedSong ? importedSteps : CLEF_COLUMNS)) currentTime = 0;
 }
 
 
 
 function renderBeat() {
     for (let i = 0; i < clefTable.getElementsByTagName("tr").length; i++) {
-        for (let j = 1; j < CLEF_COLUMNS; j++) {
+        for (let j = 0; j < CLEF_COLUMNS; j++) {
             resetClefCell(i, j);
         }
     }
 
     const gridStep = getGridStep();
     for (let i = 0; i < CLEF_COLUMNS ; i++) {
-        let matchTick =  i * gridStep;
+        let matchTick = (displayedStep + i) * gridStep;
+        if (usingImportedSong && displayedStep + i >= importedSteps) continue;
         // Level-based timing filter: L1=quarters, L2=+8ths, L3=+16ths, L4=all
         if (selectedLevel === 1 && (matchTick % (midiData.header.ppq)) !== 0) continue;
         if (selectedLevel === 2 && (matchTick % (midiData.header.ppq / 2)) !== 0) continue;
@@ -538,7 +667,7 @@ function renderBeat() {
 
                     console.log("clefRowIndex:" + clefIndex + " class:" + " noteClass: " + noteClass);
                     let noteSymbol;
-                    const noteDuration = midiData.tracks[drumTrack].notes[j].durationTicks;
+                    const noteDuration = midiData.tracks[drumTrack].notes[j].durationTicks + (usingImportedSong ? 1 : 0);
                     // Kick drum: stem-down SVG notes
                     if (midiNote === ACOUSTIC_BASS_DRUM_MIDI || midiNote === BASS_DRUM_MIDI) {
                         noteClass += " stem-down";
@@ -559,6 +688,7 @@ function renderBeat() {
                             case CRASH_CYMBAL_2:
                             case CHINESE_CYMBAL:
                             case SPLASH_CYMBAL:
+                            case COWBELL:
                             case RIDE_CYMBAL_1:
                             case RIDE_BELL:
                                 noteSymbol = "&#119109;"; // open X notehead
@@ -570,7 +700,7 @@ function renderBeat() {
                     }
                     // Ghost & accent based on velocity
                     const velocity = Math.round(midiData.tracks[drumTrack].notes[j].velocity * 127);
-                    if (velocity < GHOST_VELOCITY_MAX) {
+                    if (velocity <= GHOST_VELOCITY_MAX) {
                         // Ghost note: wrap in parentheses
                         noteSymbol = "(" + noteSymbol + ")";
                         noteClass += " ghost-note";
@@ -1017,15 +1147,9 @@ function changeLevel() {
 // Override renderNextColumn for dark-theme playhead colors
 const _originalRenderNextColumn = renderNextColumn;
 renderNextColumn = async function(currentTime) {
-    let td = footRow.getElementsByTagName("td")[currentTime];
-    td.style.background = "rgba(204, 32, 32, 0.25)";
-    let prevTd;
-    if (currentTime === 0) {
-        prevTd = footRow.getElementsByTagName("td")[CLEF_COLUMNS - 1];
-    } else {
-        prevTd = footRow.getElementsByTagName("td")[currentTime - 1];
-    }
-    prevTd.style.background = "transparent";
+    const cells = footRow.getElementsByTagName("td");
+    for (let i = 0; i < cells.length; i++) cells[i].style.background = "transparent";
+    cells[currentTime].style.background = "rgba(204, 32, 32, 0.25)";
 };
 
 // Override renderUserFailed to use dark-mode colors

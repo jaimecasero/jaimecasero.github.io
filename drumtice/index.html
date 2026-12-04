@@ -112,6 +112,8 @@
                 <option value="groove_9_8">Groove 9/8</option>
                 <option value="groove_12_8">Groove 12/8</option>
             </select>
+            <button type="button" id="importSongButton" onclick="document.getElementById('songFile').click()" title="Load a GrooveLab MIDI track" aria-label="Load a GrooveLab MIDI track">Load</button>
+            <input type="file" id="songFile" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onchange="importSong(this)">
             <select id="levelSelect" title="Select difficulty level" onchange="changeLevel()">
                 <option value="1">Lvl 1 — Quarters</option>
                 <option value="2">Lvl 2 — + Cymbals &amp; 8ths</option>
@@ -132,6 +134,7 @@
     </div>
 
     <div id="bluetoothMidiStatus" role="status" aria-live="polite"></div>
+    <div id="songStatus" role="status" aria-live="polite"></div>
 
     <div class="score-bar">
         <div class="score-item">
