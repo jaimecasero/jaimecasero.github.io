@@ -6,10 +6,13 @@ const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, 'drumtice.js'), 'utf8');
 
-function createApp(requestMIDIAccess, isSecureContext = true) {
+function createApp(isSecureContext = true) {
     const elements = {
-        connectMidiButton: {}, midiStatus: {},
-        connectBluetoothMidiButton: {}, bluetoothMidiStatus: {}
+        connectBluetoothMidiButton: {
+            attributes: {},
+            setAttribute(name, value) { this.attributes[name] = value; }
+        },
+        bluetoothMidiStatus: {}
     };
     const played = [];
     const context = vm.createContext({
@@ -17,7 +20,7 @@ function createApp(requestMIDIAccess, isSecureContext = true) {
             isSecureContext,
             AudioContext: class { resume() { return Promise.resolve(); } }
         },
-        navigator: { requestMIDIAccess },
+        navigator: {},
         document: {
             getElementById(id) { return elements[id]; },
             dispatchEvent(event) { context.midiNoteDown(event); }
@@ -75,55 +78,11 @@ function bluetoothFixture() {
     return { device, characteristic, listeners };
 }
 
-test('enables ordinary MIDI on demand and handles connected and reconnected inputs', async () => {
-    const input = { name: 'Bluetooth drums', state: 'connected' };
-    const access = { inputs: new Map([['drums', input]]) };
-    const requests = [];
-    const app = createApp(async (...args) => { requests.push(args); return access; });
-
-    assert.equal(requests.length, 0);
-    await app.context.connectMIDI();
-    assert.deepEqual(requests, [[]]);
-    assert.match(app.elements.midiStatus.textContent, /Bluetooth drums/);
-    input.onmidimessage({ data: [0x99, 38, 64] });
-    assert.deepEqual(app.played, [{ note: 88, velocity: 64 }]);
-    input.onmidimessage({ data: [0x99, 38, 127] });
-    assert.deepEqual(app.played[1], { note: 88, velocity: 127 });
-    input.onmidimessage({ data: [0x89, 38, 0] });
-    input.onmidimessage({ data: [0x99, 38, 0] });
-    assert.equal(app.played.length, 2);
-
-    input.state = 'disconnected';
-    access.onstatechange({ port: input });
-    assert.equal(input.onmidimessage, null);
-    assert.match(app.elements.midiStatus.textContent, /No MIDI inputs/);
-    const second = { name: 'New drums', state: 'connected' };
-    access.inputs.set('new', second);
-    access.onstatechange({ port: second });
-    assert.equal(typeof second.onmidimessage, 'function');
-    assert.match(app.elements.midiStatus.textContent, /New drums/);
-    await app.context.connectMIDI();
-    assert.equal(requests.length, 1);
-});
-
-test('reports unavailable and denied access and allows retry', async () => {
-    const insecure = createApp(undefined, false);
-    await insecure.context.connectMIDI();
-    assert.match(insecure.elements.midiStatus.textContent, /HTTPS/);
-    const unsupported = createApp(undefined);
-    await unsupported.context.connectMIDI();
-    assert.match(unsupported.elements.midiStatus.textContent, /unavailable/);
-
-    let attempts = 0;
-    const app = createApp(async () => {
-        if (++attempts === 1) throw Object.assign(new Error('denied'), { name: 'NotAllowedError' });
-        return { inputs: new Map() };
-    });
-    await app.context.connectMIDI();
-    assert.match(app.elements.midiStatus.textContent, /site settings/);
-    assert.equal(app.elements.connectMidiButton.disabled, false);
-    await app.context.connectMIDI();
-    assert.match(app.elements.midiStatus.textContent, /No MIDI inputs/);
+test('shows an accessible Bluetooth icon instead of a MIDI button', () => {
+    const html = fs.readFileSync(path.join(__dirname, 'index.html'), 'utf8');
+    assert.doesNotMatch(html, /id="connectMidiButton"/);
+    assert.match(html, /id="connectBluetoothMidiButton"[^>]*aria-label="Connect Bluetooth MIDI"[^>]*aria-pressed="false"/);
+    assert.match(html, /<svg viewBox="0 0 24 24" aria-hidden="true">/);
 });
 
 test('connects BLE MIDI and decodes packets with timestamps and running status', async () => {
@@ -136,7 +95,8 @@ test('connects BLE MIDI and decodes packets with timestamps and running status',
     await app.context.connectBluetoothMIDI();
     assert.equal(options.filters[0].services[0], '03b80e5a-ede8-4b33-a751-6ce34ec4c700');
     assert.match(app.elements.bluetoothMidiStatus.textContent, /BLE drums/);
-    assert.equal(app.elements.connectBluetoothMidiButton.value, 'Disconnect BT');
+    assert.equal(app.elements.connectBluetoothMidiButton.attributes['aria-pressed'], 'true');
+    assert.equal(app.elements.connectBluetoothMidiButton.attributes['aria-label'], 'Disconnect Bluetooth MIDI');
 
     characteristic.send([0x80, 0x80, 0x99, 38, 64, 42, 100, 0x81, 46, 127,
         0x82, 0xb9, 7, 100, 0x83, 0x99, 35, 90, 0x84, 0x89, 35, 0]);
@@ -158,15 +118,17 @@ test('connects BLE MIDI and decodes packets with timestamps and running status',
     device.gatt.disconnect();
     assert.equal(listeners.has('characteristicvaluechanged'), false);
     assert.match(app.elements.bluetoothMidiStatus.textContent, /disconnected/);
+    assert.equal(app.elements.connectBluetoothMidiButton.attributes['aria-pressed'], 'false');
+    assert.equal(app.elements.connectBluetoothMidiButton.attributes['aria-label'], 'Connect Bluetooth MIDI');
     await app.context.connectBluetoothMIDI();
     assert.equal(device.gatt.connected, true);
     await app.context.connectBluetoothMIDI();
     assert.equal(device.gatt.connected, false);
-    assert.equal(app.elements.connectBluetoothMidiButton.value, 'Bluetooth MIDI');
+    assert.equal(app.elements.connectBluetoothMidiButton.attributes['aria-pressed'], 'false');
 });
 
 test('reports Bluetooth availability, cancellation, and setup failures', async () => {
-    const insecure = createApp(undefined, false);
+    const insecure = createApp(false);
     await insecure.context.connectBluetoothMIDI();
     assert.match(insecure.elements.bluetoothMidiStatus.textContent, /HTTPS/);
     const app = createApp();
@@ -186,4 +148,5 @@ test('reports Bluetooth availability, cancellation, and setup failures', async (
     assert.equal(device.gatt.connected, false);
     assert.equal(listeners.size, 0);
     assert.match(app.elements.bluetoothMidiStatus.textContent, /connection failed/);
+    assert.equal(app.elements.connectBluetoothMidiButton.attributes['aria-pressed'], 'false');
 });
