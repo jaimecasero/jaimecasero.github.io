@@ -86,6 +86,12 @@
         <div class="controls-actions">
             <input type="button" id="playButton" value="Play" onmousedown="playPause()" title="will play current Toque">
             <input type="button" id="togglePadButton" value="Hide Pads" onclick="togglePads()">
+            <button type="button" id="connectBluetoothMidiButton" onclick="connectBluetoothMIDI()" aria-label="Connect Bluetooth MIDI" title="Connect Bluetooth MIDI" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 2v20l6-5-12-10m0 10L18 7l-6-5" />
+                    <path class="bluetooth-disconnected" d="M3 3l18 18" />
+                </svg>
+            </button>
             <label for="metronomeVolume">Met</label>
             <input type="range" id="metronomeVolume" min="0" max="100" value="80" oninput="changeMetronomeVolume(this.value)" title="Metronome volume">
             <label for="drumsVolume">Drums</label>
@@ -125,15 +131,7 @@
         </div>
     </div>
 
-    <div class="bluetooth-midi">
-        <button type="button" id="connectBluetoothMidiButton" onclick="connectBluetoothMIDI()" aria-label="Connect Bluetooth MIDI" title="Connect Bluetooth MIDI" aria-pressed="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path d="M12 2v20l6-5-12-10m0 10L18 7l-6-5" />
-                <path class="bluetooth-disconnected" d="M3 3l18 18" />
-            </svg>
-        </button>
-        <div id="bluetoothMidiStatus" role="status" aria-live="polite">Connect a BLE MIDI device directly.</div>
-    </div>
+    <div id="bluetoothMidiStatus" role="status" aria-live="polite"></div>
 
     <div class="score-bar">
         <div class="score-item">
