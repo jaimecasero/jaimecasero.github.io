@@ -322,7 +322,7 @@ br { display: none; }
     gap: clamp(6px, 1.5vw, 16px);
 }
 
-#midiStatus, #bluetoothMidiStatus {
+#bluetoothMidiStatus {
     color: var(--text-secondary);
     font-size: clamp(9px, 1.1vw, 12px);
     overflow-wrap: anywhere;
@@ -336,7 +336,33 @@ br { display: none; }
 
 #connectBluetoothMidiButton {
     flex-shrink: 0;
-    padding: 4px 8px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    color: var(--text-secondary);
+    background: var(--bg-elevated);
+    border: 1px solid var(--select-border);
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+#connectBluetoothMidiButton[aria-pressed="true"] {
+    color: var(--success);
+}
+
+#connectBluetoothMidiButton svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#connectBluetoothMidiButton[aria-pressed="true"] .bluetooth-disconnected {
+    display: none;
 }
 
 .score-item {

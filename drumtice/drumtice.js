@@ -845,54 +845,6 @@ function onMIDIFailure() {
 
 //////////////////////  midi INPUT //////////////////////
 
-let midiInputAccess;
-
-async function connectMIDI() {
-    if (!navigator.requestMIDIAccess) {
-        setMidiStatus(window.isSecureContext
-            ? "Web MIDI is unavailable in this browser. Try a supported browser."
-            : "MIDI requires HTTPS or localhost.");
-        return;
-    }
-
-    const button = document.getElementById('connectMidiButton');
-    button.disabled = true;
-    audioCtx.resume().catch(error => console.error("Could not resume audio:", error));
-    try {
-        if (!midiInputAccess) {
-            midiInputAccess = await navigator.requestMIDIAccess();
-            midiInputAccess.onstatechange = updateMidiInputs;
-        }
-        updateMidiInputs();
-    } catch (error) {
-        console.error("Could not access MIDI devices:", error);
-        setMidiStatus(error.name === 'NotAllowedError' || error.name === 'SecurityError'
-            ? "MIDI access blocked. Allow MIDI in browser site settings, then tap MIDI again."
-            : "Could not access MIDI devices. Check browser and device settings, then try again.");
-    } finally {
-        button.disabled = false;
-    }
-}
-
-function setMidiStatus(message) {
-    document.getElementById('midiStatus').textContent = message;
-}
-
-function updateMidiInputs() {
-    const names = [];
-    for (const input of midiInputAccess.inputs.values()) {
-        if (input.state === 'connected') {
-            input.onmidimessage = handleMIDIMessage;
-            names.push(input.name || 'MIDI input');
-        } else {
-            input.onmidimessage = null;
-        }
-    }
-    setMidiStatus(names.length
-        ? `MIDI connected: ${names.join(', ')}`
-        : "No MIDI inputs found. Connect Bluetooth MIDI in your system's MIDI settings, then tap MIDI again.");
-}
-
 function handleMIDIMessage(event) {
     const [status, key, velocity] = event.data;
     const messageType = status & 0xF0;
@@ -912,6 +864,14 @@ let bluetoothMidiDevice;
 let bluetoothMidiCharacteristic;
 let bluetoothMidiInSysEx = false;
 
+function setBluetoothMidiButtonConnected(connected) {
+    const button = document.getElementById('connectBluetoothMidiButton');
+    const label = connected ? 'Disconnect Bluetooth MIDI' : 'Connect Bluetooth MIDI';
+    button.setAttribute('aria-pressed', String(connected));
+    button.setAttribute('aria-label', label);
+    button.title = label;
+}
+
 function setBluetoothMidiStatus(message) {
     document.getElementById('bluetoothMidiStatus').textContent = message;
 }
@@ -926,8 +886,8 @@ function bluetoothMidiDisconnected() {
         bluetoothMidiDevice = null;
     }
     bluetoothMidiInSysEx = false;
-    document.getElementById('connectBluetoothMidiButton').value = 'Bluetooth MIDI';
-    setBluetoothMidiStatus('Bluetooth MIDI disconnected. Tap Bluetooth MIDI to reconnect.');
+    setBluetoothMidiButtonConnected(false);
+    setBluetoothMidiStatus('Bluetooth MIDI disconnected. Tap the Bluetooth icon to reconnect.');
 }
 
 async function connectBluetoothMIDI() {
@@ -964,7 +924,7 @@ async function connectBluetoothMIDI() {
         if (!device.gatt.connected || bluetoothMidiDevice !== device) {
             throw new Error('Device disconnected during setup');
         }
-        button.value = 'Disconnect BT';
+        setBluetoothMidiButtonConnected(true);
         setBluetoothMidiStatus(`Bluetooth MIDI connected: ${device.name || 'MIDI device'}`);
     } catch (error) {
         console.error('Could not connect Bluetooth MIDI:', error);
