@@ -302,6 +302,7 @@ br { display: none; }
     display: flex;
     gap: clamp(3px, 0.4vw, 6px);
     flex-shrink: 0;
+    max-width: 100%;
 }
 
 .controls-selects {
@@ -326,43 +327,6 @@ br { display: none; }
     color: var(--text-secondary);
     font-size: clamp(9px, 1.1vw, 12px);
     overflow-wrap: anywhere;
-}
-
-.bluetooth-midi {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-#connectBluetoothMidiButton {
-    flex-shrink: 0;
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    color: var(--text-secondary);
-    background: var(--bg-elevated);
-    border: 1px solid var(--select-border);
-    border-radius: 5px;
-    cursor: pointer;
-}
-
-#connectBluetoothMidiButton[aria-pressed="true"] {
-    color: var(--success);
-}
-
-#connectBluetoothMidiButton svg {
-    width: 24px;
-    height: 24px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-#connectBluetoothMidiButton[aria-pressed="true"] .bluetooth-disconnected {
-    display: none;
 }
 
 .score-item {
@@ -429,7 +393,8 @@ select option {
    BUTTONS — Play / Hide Pads
    ========================================================== */
 #playButton,
-#togglePadButton {
+#togglePadButton,
+#connectBluetoothMidiButton {
     background: linear-gradient(180deg, #8b0000, #500000);
     color: #ecc;
     border: 1px solid var(--accent-red-dim);
@@ -446,7 +411,8 @@ select option {
 }
 
 #playButton:hover,
-#togglePadButton:hover {
+#togglePadButton:hover,
+#connectBluetoothMidiButton:hover {
     background: linear-gradient(180deg, #aa1010, #600000);
     box-shadow:
         0 2px 14px rgba(204, 32, 32, 0.3),
@@ -454,15 +420,43 @@ select option {
 }
 
 #playButton:active,
-#togglePadButton:active {
+#togglePadButton:active,
+#connectBluetoothMidiButton:active {
     transform: translateY(1px);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+#connectBluetoothMidiButton {
+    display: grid;
+    place-items: center;
+    padding-left: 8px;
+    padding-right: 8px;
+}
+
+#connectBluetoothMidiButton[aria-pressed="true"] {
+    color: var(--success);
+}
+
+#connectBluetoothMidiButton svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#connectBluetoothMidiButton[aria-pressed="true"] .bluetooth-disconnected {
+    display: none;
 }
 
 /* Volume sliders */
 .controls-actions input[type="range"] {
     width: clamp(40px, 8vw, 80px);
+    min-width: 0;
     height: 4px;
+    align-self: center;
     accent-color: var(--accent-red);
     cursor: pointer;
     vertical-align: middle;
@@ -472,6 +466,7 @@ select option {
 .controls-actions label[for="drumsVolume"] {
     font-size: clamp(7px, 0.9vw, 10px);
     margin-left: 4px;
+    align-self: center;
 }
 
 /* ==========================================================
