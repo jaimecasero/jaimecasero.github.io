@@ -116,6 +116,10 @@ br { display: none; }
     padding: 0;
 }
 
+#clefTable thead td {
+    height: 26px;
+}
+
 .line-clef-row {
     border-top: 2px solid var(--staff-line);
 }
@@ -183,6 +187,19 @@ br { display: none; }
     filter: invert(1);
 }
 .ghost-note .stem-down-note {
+    height: clamp(22px, 2.2vw, 24px);
+}
+
+.shaped-percussion {
+    transform: translate(-50%, -86%);
+    white-space: nowrap;
+}
+.shaped-percussion-note {
+    height: clamp(26px, 2.8vw, 30px);
+    fill: currentColor;
+    vertical-align: bottom;
+}
+.ghost-note .shaped-percussion-note {
     height: clamp(22px, 2.2vw, 24px);
 }
 
@@ -323,7 +340,7 @@ br { display: none; }
     gap: clamp(6px, 1.5vw, 16px);
 }
 
-#bluetoothMidiStatus {
+#bluetoothMidiStatus, #songStatus {
     color: var(--text-secondary);
     font-size: clamp(9px, 1.1vw, 12px);
     overflow-wrap: anywhere;
@@ -394,7 +411,8 @@ select option {
    ========================================================== */
 #playButton,
 #togglePadButton,
-#connectBluetoothMidiButton {
+#connectBluetoothMidiButton,
+#importSongButton {
     background: linear-gradient(180deg, #8b0000, #500000);
     color: #ecc;
     border: 1px solid var(--accent-red-dim);
@@ -412,7 +430,8 @@ select option {
 
 #playButton:hover,
 #togglePadButton:hover,
-#connectBluetoothMidiButton:hover {
+#connectBluetoothMidiButton:hover,
+#importSongButton:hover {
     background: linear-gradient(180deg, #aa1010, #600000);
     box-shadow:
         0 2px 14px rgba(204, 32, 32, 0.3),
@@ -421,9 +440,17 @@ select option {
 
 #playButton:active,
 #togglePadButton:active,
-#connectBluetoothMidiButton:active {
+#connectBluetoothMidiButton:active,
+#importSongButton:active {
     transform: translateY(1px);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+#importSongButton {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 3px 8px;
+    font-size: clamp(9px, 1.2vw, 12px);
 }
 
 #connectBluetoothMidiButton {

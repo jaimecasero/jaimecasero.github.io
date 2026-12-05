@@ -1,6 +1,8 @@
 Simple web application to learn drumming via drum sheet 
 
 * Load predefined midi files
+* Export a groove as MIDI in GrooveLab, then tap Load in Drumtice to import the file. Imported tracks stay available until the page is reloaded; their tempo and full sequence are used for practice. GrooveLab's MIDI export does not include flams.
+* MIDI imports require a single drum track with notes on a sixteenth-note grid, supported percussion instruments, and no tempo or time signature changes.
 * Filter midi notes based on levels
 * On screen pads for playing
 * Metronome and bpm selection
