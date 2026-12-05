@@ -116,6 +116,10 @@ br { display: none; }
     padding: 0;
 }
 
+#clefTable thead td {
+    height: 26px;
+}
+
 .line-clef-row {
     border-top: 2px solid var(--staff-line);
 }
@@ -183,6 +187,19 @@ br { display: none; }
     filter: invert(1);
 }
 .ghost-note .stem-down-note {
+    height: clamp(22px, 2.2vw, 24px);
+}
+
+.shaped-percussion {
+    transform: translate(-50%, -86%);
+    white-space: nowrap;
+}
+.shaped-percussion-note {
+    height: clamp(26px, 2.8vw, 30px);
+    fill: currentColor;
+    vertical-align: bottom;
+}
+.ghost-note .shaped-percussion-note {
     height: clamp(22px, 2.2vw, 24px);
 }
 

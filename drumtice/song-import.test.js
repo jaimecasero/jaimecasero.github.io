@@ -170,6 +170,45 @@ test('preserves long and compound bar lengths from GrooveLab exports', async () 
     }
 });
 
+test('renders ride bell as a diamond while keeping ride cymbal notation', async () => {
+    const blob = exportGroove(2, [
+        { bar: 0, row: 7, step: 0, velocity: 1 },
+        { bar: 0, row: 6, step: 1, velocity: 2 }
+    ]);
+    const app = createApp();
+    await app.context.importSong({ files: [{ name: 'ride.mid', arrayBuffer: () => blob.arrayBuffer() }] });
+    assert.match(app.rows[2].cells[0].innerHTML, /shaped-percussion ghost-note/);
+    assert.match(app.rows[2].cells[0].innerHTML, /shaped-percussion-note/);
+    assert.match(app.rows[2].cells[0].innerHTML, /M9 32 L14 36 L9 40 L4 36 Z/);
+    assert.doesNotMatch(app.rows[2].cells[1].innerHTML, /shaped-percussion/);
+    assert.match(app.rows[2].cells[1].innerHTML, /&#119109;/);
+    assert.equal((app.context.shapedPercussionSymbol(480, 480, 53).match(/<path/g) || []).length, 2);
+    assert.equal((app.context.shapedPercussionSymbol(120, 480, 53).match(/<path/g) || []).length, 4);
+});
+
+test('renders cowbell as a triangle above the staff', async () => {
+    const blob = exportGroove(2, [{ bar: 0, row: 2, step: 0, velocity: 3 }]);
+    const app = createApp();
+    await app.context.importSong({ files: [{ name: 'cowbell.mid', arrayBuffer: () => blob.arrayBuffer() }] });
+    assert.match(app.rows[0].cells[0].innerHTML, /shaped-percussion accent-note/);
+    assert.match(app.rows[0].cells[0].innerHTML, /M4 32 H14 L9 40 Z/);
+});
+
+test('distinguishes crash, china and splash cymbals', async () => {
+    const blob = exportGroove(2, [
+        { bar: 0, row: 3, step: 0, velocity: 2 },
+        { bar: 0, row: 0, step: 1, velocity: 2 },
+        { bar: 0, row: 1, step: 2, velocity: 2 }
+    ]);
+    const app = createApp();
+    await app.context.importSong({ files: [{ name: 'cymbals.mid', arrayBuffer: () => blob.arrayBuffer() }] });
+    const [crash, china, splash] = app.rows[0].cells.map(cell => cell.innerHTML);
+    assert.match(crash, /M9 30\.5 V41\.5 M3\.5 36 H14\.5/);
+    assert.match(china, /<circle cx="9" cy="36"/);
+    assert.match(splash, /M4 32 L14 40 M14 32 L4 40/);
+    assert.doesNotMatch(splash, /<circle|M9 30\.5/);
+});
+
 test('reports invalid imports without replacing the current groove', async () => {
     const app = createApp();
     const blob = exportGroove(2, [{ bar: 0, row: 13, step: 0, velocity: 2 }]);

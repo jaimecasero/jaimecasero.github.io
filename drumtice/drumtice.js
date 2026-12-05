@@ -205,6 +205,31 @@ function noteDurationToSymbol(duration, ppq) {
     return symbol;
 }
 
+function shapedPercussionSymbol(duration, ppq, midiNote) {
+    const beats = duration / ppq;
+    const flags = beats >= 1 ? 0 : beats >= 0.5 ? 1 : beats >= 0.25 ? 2 : 3;
+    let paths = '';
+    for (let i = 0; i < flags; i++) {
+        const y = 5 + i * 6;
+        paths += `<path d="M14 ${y} C20 ${y + 4} 19 ${y + 9} 16 ${y + 12} C17 ${y + 7} 16 ${y + 6} 14 ${y + 5} Z"/>`;
+    }
+    let head;
+    if (midiNote === COWBELL) {
+        head = '<path d="M4 32 H14 L9 40 Z"/>';
+    } else if (midiNote === RIDE_BELL) {
+        head = '<path d="M9 32 L14 36 L9 40 L4 36 Z"/>';
+    } else {
+        head = '<path d="M4 32 L14 40 M14 32 L4 40" fill="none" stroke="currentColor" stroke-width="1.5"/>';
+        if (midiNote === CHINESE_CYMBAL) {
+            head += '<circle cx="9" cy="36" r="5.5" fill="none" stroke="currentColor" stroke-width="1.2"/>';
+        } else if (midiNote === CRASH_CYMBAL_1 || midiNote === CRASH_CYMBAL_2) {
+            head += '<path d="M9 30.5 V41.5 M3.5 36 H14.5" fill="none" stroke="currentColor" stroke-width="1.2"/>';
+        }
+    }
+    const stemEnd = midiNote === COWBELL ? 32 : 36;
+    return `<svg class="shaped-percussion-note" viewBox="0 0 20 42" aria-hidden="true">${head}<path d="M13 5 H14.5 V${stemEnd} H13 Z"/>${paths}</svg>`;
+}
+
 
 async function loadSong() {
     const request = ++loadGeneration;
@@ -684,14 +709,17 @@ function renderBeat() {
                                 noteSymbol = "&#119107;"; // closed X notehead
                                 break;
                             case OPEN_HI_HAT_MIDI:
+                            case RIDE_CYMBAL_1:
+                                noteSymbol = "&#119109;"; // open X notehead
+                                break;
+                            case COWBELL:
+                            case RIDE_BELL:
                             case CRASH_CYMBAL_1:
                             case CRASH_CYMBAL_2:
                             case CHINESE_CYMBAL:
                             case SPLASH_CYMBAL:
-                            case COWBELL:
-                            case RIDE_CYMBAL_1:
-                            case RIDE_BELL:
-                                noteSymbol = "&#119109;"; // open X notehead
+                                noteClass += " shaped-percussion";
+                                noteSymbol = shapedPercussionSymbol(noteDuration, midiData.header.ppq, midiNote);
                                 break;
                             case SIDE_STICK_MIDI:
                                 noteSymbol = "&#119107;"; // X notehead for side stick/cross stick
