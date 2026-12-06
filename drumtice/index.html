@@ -87,25 +87,12 @@
             <button type="button" id="playButton" onmousedown="playPause()" title="Play / Pause" aria-label="Play / Pause">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M7 4l13 8-13 8z" /><path class="icon-pause" d="M8 5v14M16 5v14" /></svg>
             </button>
-            <button type="button" id="togglePadButton" onclick="togglePads()" title="Hide / Show Pads" aria-label="Hide / Show Pads">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path class="icon-off" d="M3 3l18 18" /></svg>
-            </button>
-            <button type="button" id="importSongButton" onclick="document.getElementById('songFile').click()" title="Load a GrooveLab MIDI track" aria-label="Load a GrooveLab MIDI track">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5l5-5 5 5M4 20h16" /></svg>
-            </button>
-            <button type="button" id="connectBluetoothMidiButton" onclick="connectBluetoothMIDI()" aria-label="Connect Bluetooth MIDI" title="Connect Bluetooth MIDI" aria-pressed="false">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 2v20l6-5-12-10m0 10L18 7l-6-5" />
-                    <path class="bluetooth-disconnected" d="M3 3l18 18" />
-                </svg>
-            </button>
             <button type="button" id="settingsButton" onclick="document.getElementById('settingsDialog').showModal()" title="Settings" aria-label="Open settings">
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M19.4 13a7.8 7.8 0 0 0 0-2l2-1.6-2-3.5-2.4 1a7.8 7.8 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.8 7.8 0 0 0-1.7 1l-2.4-1-2 3.5 2 1.6a7.8 7.8 0 0 0 0 2l-2 1.6 2 3.5 2.4-1a7.8 7.8 0 0 0 1.7 1L11 22h4l.4-2.9a7.8 7.8 0 0 0 1.7-1l2.4 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg>
             </button>
         </div>
     </div>
 
-    <div id="bluetoothMidiStatus" role="status" aria-live="polite"></div>
     <div id="songStatus" role="status" aria-live="polite"></div>
 
     <div class="score-bar">
@@ -131,6 +118,22 @@
         <form method="dialog"><button class="close-settings" type="submit" aria-label="Close settings">Close</button></form>
     </div>
     <div class="settings-fields">
+        <div class="settings-row settings-buttons">
+                <button type="button" id="togglePadButton" onclick="togglePads()" title="Hide / Show Pads" aria-label="Hide / Show Pads">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path class="icon-off" d="M3 3l18 18" /></svg>
+                </button>
+                <button type="button" id="importSongButton" onclick="document.getElementById('songFile').click()" title="Load a GrooveLab MIDI track" aria-label="Load a GrooveLab MIDI track">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5l5-5 5 5M4 20h16" /></svg>
+                </button>
+                <button type="button" id="connectBluetoothMidiButton" onclick="connectBluetoothMIDI()" aria-label="Connect Bluetooth MIDI" title="Connect Bluetooth MIDI" aria-pressed="false">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 2v20l6-5-12-10m0 10L18 7l-6-5" />
+                        <path class="bluetooth-disconnected" d="M3 3l18 18" />
+                    </svg>
+                </button>
+
+        </div>
+        <div id="bluetoothMidiStatus" role="status" aria-live="polite"></div>
         <div class="settings-row"><label for="beatSelect">Beat</label>
 <select id="beatSelect" onchange="loadSong();">
                 <option value="pop_rock">Pop Rock</option>
