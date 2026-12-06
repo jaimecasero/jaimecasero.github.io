@@ -1014,7 +1014,7 @@ function handleMIDIMessage(event) {
     if (messageType === 0x90 && velocity > 0) {
         document.dispatchEvent(new CustomEvent(USER_NOTE_ON_HIT_EVENT, {
             detail: {
-                midiNote: key,
+                midiNote: key === 0 ? ACOUSTIC_BASS_DRUM_MIDI : key,
                 pressure: velocity / 127,
             }
         }));
