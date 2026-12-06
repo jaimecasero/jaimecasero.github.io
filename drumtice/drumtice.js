@@ -1011,6 +1011,10 @@ function onMIDIFailure() {
 function handleMIDIMessage(event) {
     const [status, key, velocity] = event.data;
     const messageType = status & 0xF0;
+    const lastMidiText = document.getElementById('lastMidiText');
+    if (lastMidiText) {
+        lastMidiText.value = `0x${status.toString(16)} n${key} v${velocity}`;
+    }
     if (messageType === 0x90 && velocity > 0) {
         document.dispatchEvent(new CustomEvent(USER_NOTE_ON_HIT_EVENT, {
             detail: {
