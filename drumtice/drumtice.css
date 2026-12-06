@@ -727,3 +727,5 @@ a:hover {
 .settings-row label { font-size: 12px; }
 .settings-row select { font-size: 14px; padding: 6px; max-width: none; }
 .settings-row input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent-red); }
+
+.settings-buttons { display: flex; justify-content: space-around; gap: 8px; }
