@@ -83,7 +83,7 @@ test('shows an accessible Bluetooth icon instead of a MIDI button', () => {
     assert.doesNotMatch(html, /id="connectMidiButton"/);
     assert.match(html, /id="connectBluetoothMidiButton"[^>]*aria-label="Connect Bluetooth MIDI"[^>]*aria-pressed="false"/);
     assert.match(html, /<svg viewBox="0 0 24 24" aria-hidden="true">/);
-    assert.match(html, /id="togglePadButton"[^>]*>\s*<button[^>]*id="connectBluetoothMidiButton"/);
+    assert.match(html, /id="importSongButton"[\s\S]*?<\/button>\s*<button[^>]*id="connectBluetoothMidiButton"/);
     assert.match(html, /id="bluetoothMidiStatus"[^>]*><\/div>/);
 });
 

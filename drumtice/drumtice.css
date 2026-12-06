@@ -141,7 +141,7 @@ br { display: none; }
     transform: translate(-50%, -50%);
     color: var(--note-color);
     filter: drop-shadow(0 0 2px rgba(255, 255, 255, 0.12));
-    font-size: clamp(26px, 2.8vw, 30px);
+    font-size: clamp(32px, 3.5vw, 38px);
     line-height: 1;
 }
 
@@ -161,7 +161,7 @@ br { display: none; }
 
 /* Ghost notes — smaller, with parentheses rendered inline */
 .ghost-note {
-    font-size: clamp(22px, 2.2vw, 24px);
+    font-size: clamp(28px, 2.8vw, 30px);
     opacity: 0.7;
 }
 
@@ -183,11 +183,11 @@ br { display: none; }
     transform: translate(-50%, -12%);
 }
 .stem-down-note {
-    height: clamp(26px, 2.8vw, 30px);
+    height: clamp(32px, 3.5vw, 38px);
     filter: invert(1);
 }
 .ghost-note .stem-down-note {
-    height: clamp(22px, 2.2vw, 24px);
+    height: clamp(28px, 2.8vw, 30px);
 }
 
 .shaped-percussion {
@@ -195,12 +195,12 @@ br { display: none; }
     white-space: nowrap;
 }
 .shaped-percussion-note {
-    height: clamp(26px, 2.8vw, 30px);
+    height: clamp(32px, 3.5vw, 38px);
     fill: currentColor;
     vertical-align: bottom;
 }
 .ghost-note .shaped-percussion-note {
-    height: clamp(22px, 2.2vw, 24px);
+    height: clamp(28px, 2.8vw, 30px);
 }
 
 .note-on-line-striked {
@@ -446,19 +446,34 @@ select option {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
 }
 
+#playButton,
+#togglePadButton,
+#connectBluetoothMidiButton,
 #importSongButton {
-    flex: 0 0 auto;
-    min-height: 36px;
-    padding: 3px 8px;
-    font-size: clamp(9px, 1.2vw, 12px);
-}
-
-#connectBluetoothMidiButton {
     display: grid;
     place-items: center;
-    padding-left: 8px;
-    padding-right: 8px;
+    flex: 0 0 auto;
+    padding: 6px 10px;
 }
+
+#playButton svg,
+#togglePadButton svg,
+#importSongButton svg {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+#playButton .icon-play { fill: currentColor; }
+#playButton .icon-pause,
+#playButton.playing .icon-play,
+#togglePadButton .icon-off { display: none; }
+#playButton.playing .icon-pause,
+#togglePadButton.pads-hidden .icon-off { display: inline; }
 
 #connectBluetoothMidiButton[aria-pressed="true"] {
     color: var(--success);

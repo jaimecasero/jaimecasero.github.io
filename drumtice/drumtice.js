@@ -261,7 +261,7 @@ async function loadSong() {
 function applySong(data, track, imported, steps) {
     stop();
     isPlaying = false;
-    playButton.value = "Play";
+    playButton.className = "";
     midiData = data;
     drumTrack = track;
     usingImportedSong = imported;
@@ -452,7 +452,7 @@ async function startPlayback() {
         document.getElementById('songStatus').textContent = "Could not start playback: " + error.message;
         stop();
         isPlaying = false;
-        playButton.value = "Play";
+        playButton.className = "";
     }
 }
 
@@ -538,11 +538,11 @@ function playPause() {
     if (isPlaying) {
         stop();
         resetBarRecording();
-        playButton.value = "Play";
+        playButton.className = "";
     } else {
         resetBarRecording();
         startPlayback();
-        playButton.value = "Pause";
+        playButton.className = "playing";
     }
     isPlaying = !isPlaying;
 }
@@ -1155,10 +1155,10 @@ function togglePads() {
     const toggleBtn = document.getElementById('togglePadButton');
     if (padTable.style.display === 'none') {
         padTable.style.display = '';
-        toggleBtn.value = 'Hide Pads';
+        toggleBtn.className = '';
     } else {
         padTable.style.display = 'none';
-        toggleBtn.value = 'Show Pads';
+        toggleBtn.className = 'pads-hidden';
     }
 }
 
