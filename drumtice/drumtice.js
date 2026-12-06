@@ -434,6 +434,9 @@ let drumsVolume = 0.8;
 
 function changeMetronomeVolume(val) { metronomeVolume = val / 100; }
 function changeDrumsVolume(val) { drumsVolume = val / 100; }
+// 0 = silent: user hits are still scored but make no sound
+let userVolume = 1;
+function changeUserVolume(val) { userVolume = val / 100; }
 
 async function startPlayback() {
     const generation = playbackGeneration;
@@ -890,7 +893,9 @@ function playMidiNote(event,adjustedMidiNote) {
         //make bass louder for mobile speakers
         pressure = 1;
     }
-    playOscillatorNote(adjustedMidiNote, pressure);
+    if (userVolume > 0) {
+        playOscillatorNote(adjustedMidiNote, pressure * userVolume);
+    }
 }
 
 function playMidiNoteOff(adjustedMidiNote) {
