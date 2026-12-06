@@ -130,6 +130,7 @@ let footRow;
         // #document has its nodes
         console.log("init");
         initOscillators();
+        initUsbMidiInput();
         //initOscillators();
         //cache DOM elements for better performance
         clefTable = document.getElementById('clefTable');
@@ -1011,6 +1012,10 @@ function onMIDIFailure() {
 function handleMIDIMessage(event) {
     const [status, key, velocity] = event.data;
     const messageType = status & 0xF0;
+    const lastMidiText = document.getElementById('lastMidiText');
+    if (lastMidiText) {
+        lastMidiText.value = `0x${status.toString(16)} n${key} v${velocity}`;
+    }
     if (messageType === 0x90 && velocity > 0) {
         document.dispatchEvent(new CustomEvent(USER_NOTE_ON_HIT_EVENT, {
             detail: {
@@ -1019,6 +1024,22 @@ function handleMIDIMessage(event) {
             }
         }));
     }
+}
+
+// USB/system MIDI inputs: every input port is attached automatically,
+// including devices plugged in after the page has loaded.
+function attachMidiInputs(midiAccess) {
+    for (const input of midiAccess.inputs.values()) {
+        input.onmidimessage = handleMIDIMessage;
+    }
+}
+
+function initUsbMidiInput() {
+    if (!navigator.requestMIDIAccess) return;
+    navigator.requestMIDIAccess().then((midiAccess) => {
+        attachMidiInputs(midiAccess);
+        midiAccess.onstatechange = () => attachMidiInputs(midiAccess);
+    }, () => console.log('Could not access your MIDI devices.'));
 }
 
 const BLE_MIDI_SERVICE = "03b80e5a-ede8-4b33-a751-6ce34ec4c700";
