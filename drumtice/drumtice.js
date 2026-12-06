@@ -130,6 +130,7 @@ let footRow;
         // #document has its nodes
         console.log("init");
         initOscillators();
+        initUsbMidiInput();
         //initOscillators();
         //cache DOM elements for better performance
         clefTable = document.getElementById('clefTable');
@@ -1023,6 +1024,22 @@ function handleMIDIMessage(event) {
             }
         }));
     }
+}
+
+// USB/system MIDI inputs: every input port is attached automatically,
+// including devices plugged in after the page has loaded.
+function attachMidiInputs(midiAccess) {
+    for (const input of midiAccess.inputs.values()) {
+        input.onmidimessage = handleMIDIMessage;
+    }
+}
+
+function initUsbMidiInput() {
+    if (!navigator.requestMIDIAccess) return;
+    navigator.requestMIDIAccess().then((midiAccess) => {
+        attachMidiInputs(midiAccess);
+        midiAccess.onstatechange = () => attachMidiInputs(midiAccess);
+    }, () => console.log('Could not access your MIDI devices.'));
 }
 
 const BLE_MIDI_SERVICE = "03b80e5a-ede8-4b33-a751-6ce34ec4c700";
