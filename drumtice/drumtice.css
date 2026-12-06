@@ -544,7 +544,7 @@ label {
     color: var(--error);
 }
 
-#detectedText {
+#detectedText, #lastMidiText {
     color: var(--accent-gold);
     width: clamp(50px, 10vw, 120px);
     font-size: clamp(8px, 0.9vw, 11px);
