@@ -84,8 +84,15 @@
 
     <div class="controls-bar">
         <div class="controls-actions">
-            <input type="button" id="playButton" value="Play" onmousedown="playPause()" title="will play current Toque">
-            <input type="button" id="togglePadButton" value="Hide Pads" onclick="togglePads()">
+            <button type="button" id="playButton" onmousedown="playPause()" title="Play / Pause" aria-label="Play / Pause">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path class="icon-play" d="M7 4l13 8-13 8z" /><path class="icon-pause" d="M8 5v14M16 5v14" /></svg>
+            </button>
+            <button type="button" id="togglePadButton" onclick="togglePads()" title="Hide / Show Pads" aria-label="Hide / Show Pads">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path class="icon-off" d="M3 3l18 18" /></svg>
+            </button>
+            <button type="button" id="importSongButton" onclick="document.getElementById('songFile').click()" title="Load a GrooveLab MIDI track" aria-label="Load a GrooveLab MIDI track">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-5 5l5-5 5 5M4 20h16" /></svg>
+            </button>
             <button type="button" id="connectBluetoothMidiButton" onclick="connectBluetoothMIDI()" aria-label="Connect Bluetooth MIDI" title="Connect Bluetooth MIDI" aria-pressed="false">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M12 2v20l6-5-12-10m0 10L18 7l-6-5" />
@@ -112,7 +119,6 @@
                 <option value="groove_9_8">Groove 9/8</option>
                 <option value="groove_12_8">Groove 12/8</option>
             </select>
-            <button type="button" id="importSongButton" onclick="document.getElementById('songFile').click()" title="Load a GrooveLab MIDI track" aria-label="Load a GrooveLab MIDI track">Load</button>
             <input type="file" id="songFile" accept=".mid,.midi,audio/midi,audio/x-midi" hidden onchange="importSong(this)">
             <select id="levelSelect" title="Select difficulty level" onchange="changeLevel()">
                 <option value="1">Lvl 1 — Quarters</option>
