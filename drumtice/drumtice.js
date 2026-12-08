@@ -110,6 +110,7 @@ let loadedBeatValue = null;
 
 ////////DOM CACHING//////////////////
 var clefTable;
+var nextClefTable;
 var inputSelect;
 var scoreText;
 var mistakesText;
@@ -134,6 +135,7 @@ let footRow;
         //initOscillators();
         //cache DOM elements for better performance
         clefTable = document.getElementById('clefTable');
+        nextClefTable = document.getElementById('nextClefTable');
         inputSelect = document.getElementById('inputSelect');
         scoreText = document.getElementById('scoreText');
         mistakesText = document.getElementById('mistakesText');
@@ -152,12 +154,14 @@ let footRow;
         document.addEventListener(USER_FAILED_EVENT, vibrateAction, false);
 
 
-        for (let i = 0; i < clefTable.getElementsByTagName("tr").length; i++) {
-            for (let j = 0; j < CLEF_COLUMNS; j++) {
-                let newTableCell = document.createElement("td");
-                clefTable.getElementsByTagName("tr")[i].appendChild(newTableCell);
+        [clefTable, nextClefTable].forEach(table => {
+            const rows = table.getElementsByTagName("tr");
+            for (let i = 0; i < rows.length; i++) {
+                for (let j = 0; j < CLEF_COLUMNS; j++) {
+                    rows[i].appendChild(document.createElement("td"));
+                }
             }
-        }
+        });
 
         loadSong();
 
@@ -349,9 +353,9 @@ async function importSong(input) {
     }
 }
 
-function resetClefCell(clefIndex, column) {
+function resetClefCell(clefIndex, column, table) {
     if (clefIndex >= 0) {
-        let cell = getClefCell(clefIndex, column);
+        let cell = getClefCell(clefIndex, column, table);
         if (cell !== undefined) {
             cell.innerHTML = "";
         }
@@ -366,8 +370,8 @@ function midiToClefIndex(midiNote) {
     }
 }
 
-function getClefCell(clefRowIndex, column) {
-    let clefRow = clefTable.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
+function getClefCell(clefRowIndex, column, table = clefTable) {
+    let clefRow = table.getElementsByTagName("tbody")[0].getElementsByTagName("tr");
     let cell = undefined;
     if (clefRow.length > 0 && clefRow.length > clefRowIndex) {
         clefRow = clefRow[clefRowIndex];
@@ -379,8 +383,8 @@ function getClefCell(clefRowIndex, column) {
     return cell;
 }
 
-function setClefText(text, textClass, clefIndex, column) {
-    let clefCell = getClefCell(clefIndex, column);
+function setClefText(text, textClass, clefIndex, column, table) {
+    let clefCell = getClefCell(clefIndex, column, table);
     if (clefCell !== undefined) {
         clefCell.innerHTML = "<span class='" + textClass + "'>" + text + "</span>";
     }
@@ -664,17 +668,28 @@ function nextNote() {
 
 
 
+// Start step of the bar shown after the current one (wraps at the end of the song)
+function getNextBarStep() {
+    const next = displayedStep + CLEF_COLUMNS;
+    return usingImportedSong && next < importedSteps ? next : 0;
+}
+
 function renderBeat() {
-    for (let i = 0; i < clefTable.getElementsByTagName("tr").length; i++) {
+    renderBar(clefTable, displayedStep);
+    renderBar(nextClefTable, getNextBarStep());
+}
+
+function renderBar(table, barStep) {
+    for (let i = 0; i < table.getElementsByTagName("tr").length; i++) {
         for (let j = 0; j < CLEF_COLUMNS; j++) {
-            resetClefCell(i, j);
+            resetClefCell(i, j, table);
         }
     }
 
     const gridStep = getGridStep();
     for (let i = 0; i < CLEF_COLUMNS ; i++) {
-        let matchTick = (displayedStep + i) * gridStep;
-        if (usingImportedSong && displayedStep + i >= importedSteps) continue;
+        let matchTick = (barStep + i) * gridStep;
+        if (usingImportedSong && barStep + i >= importedSteps) continue;
         // Level-based timing filter: L1=quarters, L2=+8ths, L3=+16ths, L4=all
         if (selectedLevel === 1 && (matchTick % (midiData.header.ppq)) !== 0) continue;
         if (selectedLevel === 2 && (matchTick % (midiData.header.ppq / 2)) !== 0) continue;
@@ -741,7 +756,7 @@ function renderBeat() {
                         noteClass += " accent-note";
                     }
 
-                    setClefText(noteSymbol, noteClass, clefIndex, i);
+                    setClefText(noteSymbol, noteClass, clefIndex, i, table);
                 }
             }
         }
