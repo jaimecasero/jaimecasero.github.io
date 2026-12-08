@@ -740,3 +740,15 @@ a:hover {
 #nextClefTable {
     opacity: 0.6;
 }
+
+.sticking-clef-row td {
+    height: clamp(14px, 2.5vh, 24px);
+    border-top: 1px solid var(--staff-dotted);
+    text-align: center;
+    font-size: 0.55em;
+    font-weight: bold;
+}
+
+.sticking-hint {
+    color: #06b6d4;
+}

@@ -280,3 +280,8 @@ td.has-flam .flam-dot {
 .shared-banner.banner-fade {
     opacity: 0;
 }
+.noteButton.stickButton {
+    color: #fff;
+    font-weight: bold;
+    font-size: 0.8rem;
+}
