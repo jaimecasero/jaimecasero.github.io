@@ -21,8 +21,11 @@ const INSTRUMENTS = [
     { name: "Flr Tom", abbr: "FT",  key: "G6"  }, // MIDI 45 – Low Tom
     { name: "Kick",    abbr: "KK",  key: "D6"  }, // MIDI 36 – Bass Drum 1
     { name: "Ped HH",  abbr: "PH",  key: "Bb6" }, // MIDI 44 – Pedal Hi-Hat
+    { name: "Sticking", abbr: "K/R/L", key: null }, // hint row: Kick / Right / Left (no sound)
 ];
-const N_INST  = INSTRUMENTS.length; // 15
+const N_INST  = INSTRUMENTS.length; // 16
+const STICK_ROW = N_INST - 1;
+const STICK_LABELS = ['', 'K', 'R', 'L'];
 const N_STEPS = 16; // preset array size
 
 // ============================================================
@@ -69,6 +72,7 @@ const velocityColors = [
     "#7c3aed", // normal – violet
     "#06b6d4", // accent – cyan
 ];
+const stickColors = ['', '#b45309', '#0f766e', '#be185d']; // K / R / L
 const velocityMultiplier = [0, 0.5, 1.0, 1.5];
 
 // ============================================================
@@ -477,6 +481,7 @@ function initTable() {
                 btn.type = 'button';
                 btn.className = 'noteButton';
                 btn.dataset.beatCol  = beatCol;
+                if (row === STICK_ROW) btn.classList.add('stickButton');
                 btn.dataset.offColor = beatGrp % 2 === 1 ? '#252040' : '#1a1730';
                 btn.addEventListener('click', e => changeNote(e.target));
                 const lBtn = document.getElementById('lockButton');
@@ -491,6 +496,15 @@ function initTable() {
     }
 }
 
+function paintNote(btn, row, vel) {
+    if (row === STICK_ROW) {
+        btn.value = STICK_LABELS[vel];
+        btn.style.background = vel === 0 ? (btn.dataset.offColor || velocityColors[0]) : stickColors[vel];
+        return;
+    }
+    btn.style.background = vel === 0 ? (btn.dataset.offColor || velocityColors[0]) : velocityColors[vel];
+}
+
 function renderBeat() {
     const tbody = instrumentTable.getElementsByTagName('tbody')[0];
     const rows  = tbody.getElementsByTagName('tr');
@@ -501,7 +515,7 @@ function renderBeat() {
             const btn = td && td.getElementsByTagName('input')[0];
             if (btn) {
                 const vel = (currentBeat[i] && currentBeat[i][j - 1]) || 0;
-                btn.style.background = vel === 0 ? (btn.dataset.offColor || velocityColors[0]) : velocityColors[vel];
+                paintNote(btn, row, vel);
                 const hasFlam = flamMeasures[currentMeasureIdx][i][j - 1] && vel > 0;
                 td.classList.toggle('has-flam', hasFlam);
             }
@@ -533,9 +547,9 @@ function changeNote(btn) {
     const cur     = (currentBeat[row] && currentBeat[row][beatCol]) || 0;
     currentBeat[row][beatCol] = (cur + 1) % 4;
     const newVel = currentBeat[row][beatCol];
-    btn.style.background = newVel === 0 ? (btn.dataset.offColor || velocityColors[0]) : velocityColors[newVel];
+    paintNote(btn, row, newVel);
     if (newVel === 0) flamMeasures[currentMeasureIdx][row][beatCol] = false;
-    lastEditedCell = { row, step: beatCol };
+    lastEditedCell = row === STICK_ROW ? null : { row, step: beatCol };
     updateFlamButton();
     renderFlamCell(btn.parentElement, row, beatCol);
 }
@@ -633,6 +647,7 @@ function changeBeat() {
     const idx    = parseInt(val);
     const preset = beatArray[idx].map(row => [...row]);
     for (let r = 0; r < N_INST; r++) {
+        if (!preset[r]) preset[r] = [];
         while (preset[r].length < nSteps) preset[r].push(0);
     }
     // Load preset into measure 0, clear other measures
@@ -768,6 +783,7 @@ async function loadSounds() {
         return;
     }
     const promises = INSTRUMENTS.map(async (inst, i) => {
+        if (!inst.key) return;
         const dataURI = sf[inst.key];
         if (!dataURI) { console.warn('No sample for key', inst.key); return; }
         const response    = await fetch(dataURI);
@@ -965,7 +981,7 @@ function encodePattern() {
 
     const bytesPerRow = Math.ceil(nSteps / 4);
     for (let m = 0; m < nActive; m++) {
-        // 15-bit bitmask: bit r set if row r has at least one note
+        // 16-bit bitmask: bit r set if row r has at least one note
         let bitmask = 0;
         for (let r = 0; r < N_INST; r++) {
             if (measures[m][r].some(v => v > 0)) bitmask |= (1 << r);
@@ -1080,12 +1096,14 @@ function exportMidi() {
     // Collect note-on events from all active measures
     const activeMeasures = getActiveMeasures();
     const onEvents = [];
+    const textEvents = [];
     let measureStartTick = 0;
     activeMeasures.forEach(m => {
         for (let step = 0; step < nSteps; step++) {
             const tick = measureStartTick + step * ticksPerStep;
             for (let r = 0; r < N_INST; r++) {
                 const v = measures[m][r][step];
+                if (r === STICK_ROW) { if (v > 0) textEvents.push({tick, text: STICK_LABELS[v]}); continue; }
                 if (v > 0) onEvents.push({tick, note: MIDI_NOTES[r], vel: velMap[v]});
             }
         }
@@ -1098,7 +1116,9 @@ function exportMidi() {
         allEvents.push({tick: e.tick,                    cmd: 0x99, note: e.note, vel: e.vel});
         allEvents.push({tick: e.tick + ticksPerStep - 1, cmd: 0x89, note: e.note, vel: 0});
     });
-    allEvents.sort((a, b) => a.tick - b.tick || (a.cmd === 0x89 ? -1 : 1));
+    textEvents.forEach(e => allEvents.push({tick: e.tick, cmd: 0xFF, text: e.text}));
+    const order = e => e.cmd === 0x89 ? 0 : e.cmd === 0xFF ? 1 : 2;
+    allEvents.sort((a, b) => a.tick - b.tick || order(a) - order(b));
 
     // Variable-length quantity encoder
     const track = [];
@@ -1122,7 +1142,8 @@ function exportMidi() {
     allEvents.forEach(e => {
         vlq(e.tick - cursor);
         cursor = e.tick;
-        track.push(e.cmd, e.note, e.vel);
+        if (e.cmd === 0xFF) track.push(0xFF, 0x01, e.text.length, ...[...e.text].map(c => c.charCodeAt(0)));
+        else track.push(e.cmd, e.note, e.vel);
     });
 
     // End of track

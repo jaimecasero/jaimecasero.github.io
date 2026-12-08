@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drumtice-v1.1.24';
+const CACHE_NAME = 'drumtice-v1.2.0';
 
 const ASSETS_TO_CACHE = [
     './drumtice.html',

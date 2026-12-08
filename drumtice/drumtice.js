@@ -74,6 +74,7 @@ const DRUM_MIDI_CODE = [
 
 
 const CLEF_COLUMNS = 16;
+const STICKING_ROW = DRUM_MIDI_CODE.length; // bottom staff row for K/R/L hints
 
 var currentNote = "";//midi code for current note
 var currentNoteIndex = -1; //index to NOTE_CODE arrray
@@ -679,6 +680,13 @@ function renderBeat() {
     renderBar(nextClefTable, getNextBarStep());
 }
 
+// Sticking hints (K/R/L) come from MIDI text events, e.g. exported by GrooveLab
+function getStickingHint(tick) {
+    const events = (midiData.header && midiData.header.meta) || [];
+    const event = events.find(e => e.type === "text" && e.ticks === tick && /^[KRL]$/.test(String(e.text).trim()));
+    return event ? String(event.text).trim() : "";
+}
+
 function renderBar(table, barStep) {
     for (let i = 0; i < table.getElementsByTagName("tr").length; i++) {
         for (let j = 0; j < CLEF_COLUMNS; j++) {
@@ -694,6 +702,8 @@ function renderBar(table, barStep) {
         if (selectedLevel === 1 && (matchTick % (midiData.header.ppq)) !== 0) continue;
         if (selectedLevel === 2 && (matchTick % (midiData.header.ppq / 2)) !== 0) continue;
         if (selectedLevel === 3 && (matchTick % (midiData.header.ppq / 4)) !== 0) continue;
+        const hint = getStickingHint(matchTick);
+        if (hint) setClefText(hint, "sticking-hint", STICKING_ROW, i, table);
         for (let j = 0; j < midiData.tracks[drumTrack].notes.length; j++) {
             if (midiData.tracks[drumTrack].notes[j].ticks === matchTick) {
                 const midiNote = midiData.tracks[drumTrack].notes[j].midi;
