@@ -90,7 +90,8 @@ br { display: none; }
 /* ==========================================================
    STAFF — compact, top of screen, read-only
    ========================================================== */
-#clefTable {
+#clefTable,
+#nextClefTable {
     border-collapse: collapse;
     position: relative;
     font-size: clamp(20px, 3.2vw, 34px);
@@ -108,7 +109,8 @@ br { display: none; }
     min-height: 0;
 }
 
-#clefTable td {
+#clefTable td,
+#nextClefTable td {
     height: clamp(12px, 2.5vh, 24px);
     position: relative;
     border-right: 1px dotted var(--staff-dotted);
@@ -116,7 +118,8 @@ br { display: none; }
     padding: 0;
 }
 
-#clefTable thead td {
+#clefTable thead td,
+#nextClefTable thead td {
     height: 26px;
 }
 
@@ -584,7 +587,8 @@ a:hover {
         gap: clamp(2px, 0.5vh, 6px);
     }
 
-    #clefTable td {
+    #clefTable td,
+#nextClefTable td {
         height: clamp(5px, 1vh, 11px);
     }
     .outside-space-clef-row td {
@@ -618,7 +622,8 @@ a:hover {
    VERY SHORT PORTRAIT (< 600px tall)
    ========================================================== */
 @media (max-height: 600px) and (orientation: portrait) {
-    #clefTable td {
+    #clefTable td,
+#nextClefTable td {
         height: clamp(4px, 0.8vh, 8px);
     }
     .outside-space-clef-row td {
@@ -646,12 +651,14 @@ a:hover {
     }
 
     /* Staff spans full width on top */
-    #clefTable {
+    #clefTable,
+#nextClefTable {
         width: 100%;
         order: 1;
         flex: 0 0 auto;
     }
-    #clefTable td {
+    #clefTable td,
+#nextClefTable td {
         height: clamp(4px, 1vh, 9px);
     }
     .outside-space-clef-row td {
@@ -729,3 +736,7 @@ a:hover {
 .settings-row input[type="range"] { width: 100%; height: 4px; accent-color: var(--accent-red); }
 
 .settings-buttons { display: flex; justify-content: space-around; gap: 8px; }
+
+#nextClefTable {
+    opacity: 0.6;
+}

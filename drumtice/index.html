@@ -49,8 +49,30 @@
     </tfoot>
 </table>
 
+<!-- ===== NEXT BAR PREVIEW ===== -->
+<table id="nextClefTable">
+    <thead>
+    <tr class="outside-space-clef-row"></tr>
+    </thead>
+    <tbody>
+    <tr class="outside-line-clef-row"></tr>
+    <tr class="outside-space-clef-row"></tr>
+    <tr class="line-clef-row"></tr>
+    <tr class="space-clef-row"></tr>
+    <tr class="line-clef-row"></tr>
+    <tr class="space-clef-row"></tr>
+    <tr class="line-clef-row"></tr>
+    <tr class="space-clef-row"></tr>
+    <tr class="line-clef-row"></tr>
+    <tr class="space-clef-row"></tr>
+    <tr class="line-clef-row"></tr>
+    <tr class="outside-space-clef-row"></tr>
+    <tr class="outside-space-clef-row"></tr>
+    </tbody>
+</table>
+
 <!-- ===== DRUM PADS (middle — main interaction) ===== -->
-<table id="padTable">
+<table id="padTable" style="display: none">
     <tbody>
     <tr>
         <td><input type="button" class="padButtonClass" onpointerdown="playMidiNote(event, 49)" value="Cym 1"></td>
@@ -123,7 +145,7 @@
     </div>
     <div class="settings-fields">
         <div class="settings-row settings-buttons">
-                <button type="button" id="togglePadButton" onclick="togglePads()" title="Hide / Show Pads" aria-label="Hide / Show Pads">
+                <button type="button" id="togglePadButton" class="pads-hidden" onclick="togglePads()" title="Hide / Show Pads" aria-label="Hide / Show Pads">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /><path class="icon-off" d="M3 3l18 18" /></svg>
                 </button>
                 <button type="button" id="importSongButton" onclick="document.getElementById('songFile').click()" title="Load a GrooveLab MIDI track" aria-label="Load a GrooveLab MIDI track">

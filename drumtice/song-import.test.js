@@ -98,6 +98,17 @@ function createApp() {
             return [];
         }
     };
+    const nextRows = Array.from({ length: 14 }, () => {
+        const cells = Array.from({ length: 16 }, () => ({ innerHTML: '', style: {} }));
+        return { cells, getElementsByTagName: () => cells };
+    });
+    const nextClef = {
+        getElementsByTagName(tag) {
+            if (tag === 'tr') return nextRows;
+            if (tag === 'tbody') return [{ getElementsByTagName: () => nextRows }];
+            return [];
+        }
+    };
     const beatSelect = { value: 'preset', options: [{ value: 'preset' }], appendChild(option) { this.options.push(option); } };
     const bpmSelect = { value: '108', options: [{ value: '108' }], appendChild(option) { this.options.push(option); } };
     const elements = { beatSelect, bpmSelect, songStatus: {}, scoreText: {}, mistakesText: {}, playButton: {} };
@@ -117,9 +128,11 @@ function createApp() {
         console: { log() {}, error() {} }
     });
     context.clef = clef;
+    context.nextClef = nextClef;
     vm.runInContext(drumticeScript, context);
     vm.runInContext(`
         clefTable = clef;
+        nextClefTable = nextClef;
         beatSelect = document.getElementById('beatSelect');
         bpmSelect = document.getElementById('bpmSelect');
         scoreText = document.getElementById('scoreText');
