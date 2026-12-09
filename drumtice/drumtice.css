@@ -91,7 +91,9 @@ br { display: none; }
    STAFF — compact, top of screen, read-only
    ========================================================== */
 #clefTable,
-#nextClefTable {
+#nextClefTable,
+#nextClefTable2,
+#nextClefTable3 {
     border-collapse: collapse;
     position: relative;
     font-size: clamp(20px, 3.2vw, 34px);
@@ -110,7 +112,9 @@ br { display: none; }
 }
 
 #clefTable td,
-#nextClefTable td {
+#nextClefTable td,
+#nextClefTable2 td,
+#nextClefTable3 td {
     height: clamp(12px, 2.5vh, 24px);
     position: relative;
     border-right: 1px dotted var(--staff-dotted);
@@ -119,7 +123,9 @@ br { display: none; }
 }
 
 #clefTable thead td,
-#nextClefTable thead td {
+#nextClefTable thead td,
+#nextClefTable2 thead td,
+#nextClefTable3 thead td {
     height: 26px;
 }
 
@@ -588,7 +594,9 @@ a:hover {
     }
 
     #clefTable td,
-#nextClefTable td {
+#nextClefTable td,
+#nextClefTable2 td,
+#nextClefTable3 td {
         height: clamp(5px, 1vh, 11px);
     }
     .outside-space-clef-row td {
@@ -623,7 +631,9 @@ a:hover {
    ========================================================== */
 @media (max-height: 600px) and (orientation: portrait) {
     #clefTable td,
-#nextClefTable td {
+#nextClefTable td,
+#nextClefTable2 td,
+#nextClefTable3 td {
         height: clamp(4px, 0.8vh, 8px);
     }
     .outside-space-clef-row td {
@@ -652,13 +662,17 @@ a:hover {
 
     /* Staff spans full width on top */
     #clefTable,
-#nextClefTable {
+#nextClefTable,
+#nextClefTable2,
+#nextClefTable3 {
         width: 100%;
         order: 1;
         flex: 0 0 auto;
     }
     #clefTable td,
-#nextClefTable td {
+#nextClefTable td,
+#nextClefTable2 td,
+#nextClefTable3 td {
         height: clamp(4px, 1vh, 9px);
     }
     .outside-space-clef-row td {
@@ -737,6 +751,16 @@ a:hover {
 
 .settings-buttons { display: flex; justify-content: space-around; gap: 8px; }
 
-#nextClefTable {
+#nextClefTable,
+#nextClefTable2,
+#nextClefTable3 {
     opacity: 0.6;
+}
+
+#nextClefTable2 { opacity: 0.45; }
+#nextClefTable3 { opacity: 0.3; }
+
+/* extra look-ahead bars only fit when the pads are hidden */
+body:not(.pads-hidden) .extra-preview {
+    display: none;
 }
