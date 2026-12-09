@@ -515,7 +515,7 @@ function renderBeat() {
             const btn = td && td.getElementsByTagName('input')[0];
             if (btn) {
                 const vel = (currentBeat[i] && currentBeat[i][j - 1]) || 0;
-                paintNote(btn, row, vel);
+                paintNote(btn, i, vel);
                 const hasFlam = flamMeasures[currentMeasureIdx][i][j - 1] && vel > 0;
                 td.classList.toggle('has-flam', hasFlam);
             }

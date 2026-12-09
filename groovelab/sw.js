@@ -1,4 +1,4 @@
-const CACHE_NAME = 'groovelab-v1.26.0';
+const CACHE_NAME = 'groovelab-v1.26.1';
 const ASSETS_TO_CACHE = [
     './index.html',
     './groovelab.js',
