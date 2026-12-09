@@ -111,7 +111,7 @@ let loadedBeatValue = null;
 
 ////////DOM CACHING//////////////////
 var clefTable;
-var nextClefTable;
+var previewTables = [];
 var inputSelect;
 var scoreText;
 var mistakesText;
@@ -136,7 +136,7 @@ let footRow;
         //initOscillators();
         //cache DOM elements for better performance
         clefTable = document.getElementById('clefTable');
-        nextClefTable = document.getElementById('nextClefTable');
+        previewTables = ['nextClefTable', 'nextClefTable2', 'nextClefTable3'].map(id => document.getElementById(id));
         inputSelect = document.getElementById('inputSelect');
         scoreText = document.getElementById('scoreText');
         mistakesText = document.getElementById('mistakesText');
@@ -155,7 +155,7 @@ let footRow;
         document.addEventListener(USER_FAILED_EVENT, vibrateAction, false);
 
 
-        [clefTable, nextClefTable].forEach(table => {
+        [clefTable, ...previewTables].forEach(table => {
             const rows = table.getElementsByTagName("tr");
             for (let i = 0; i < rows.length; i++) {
                 for (let j = 0; j < CLEF_COLUMNS; j++) {
@@ -669,15 +669,15 @@ function nextNote() {
 
 
 
-// Start step of the bar shown after the current one (wraps at the end of the song)
-function getNextBarStep() {
-    const next = displayedStep + CLEF_COLUMNS;
-    return usingImportedSong && next < importedSteps ? next : 0;
+// Start step of the bar shown `ahead` bars after the current one (wraps at the end of the song)
+function getNextBarStep(ahead) {
+    if (!usingImportedSong) return 0;
+    return (displayedStep + ahead * CLEF_COLUMNS) % importedSteps;
 }
 
 function renderBeat() {
     renderBar(clefTable, displayedStep);
-    renderBar(nextClefTable, getNextBarStep());
+    previewTables.forEach((table, i) => renderBar(table, getNextBarStep(i + 1)));
 }
 
 // Sticking hints (K/R/L) come from MIDI text events, e.g. exported by GrooveLab
@@ -1207,9 +1207,11 @@ function togglePads() {
     if (padTable.style.display === 'none') {
         padTable.style.display = '';
         toggleBtn.className = '';
+        document.body.classList.remove('pads-hidden');
     } else {
         padTable.style.display = 'none';
         toggleBtn.className = 'pads-hidden';
+        document.body.classList.add('pads-hidden');
     }
 }
 
