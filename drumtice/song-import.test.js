@@ -132,7 +132,7 @@ function createApp() {
     vm.runInContext(drumticeScript, context);
     vm.runInContext(`
         clefTable = clef;
-        nextClefTable = nextClef;
+        previewTables = [nextClef];
         beatSelect = document.getElementById('beatSelect');
         bpmSelect = document.getElementById('bpmSelect');
         scoreText = document.getElementById('scoreText');
