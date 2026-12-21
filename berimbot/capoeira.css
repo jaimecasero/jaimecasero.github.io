@@ -94,17 +94,6 @@ table.instrument_table td:nth-child(1) {
     height: 40px;
 }
 
-#playButton {
-    width: 200px;
-    display: inline-block;
-    margin-right: 10px;
-}
-#stopButton {
-    width: 200px;
-    display: inline-block;
-    margin-right: 10px;
-}
-
 #bpmInput {
     width: 30px;
 }
@@ -142,28 +131,61 @@ input[type="range"].panSlider::-moz-range-thumb {
 
 /* ===== SHAREABLE PATTERNS ===== */
 
-#shareButton {
-    margin-left: 8px;
-    padding: 4px 12px;
+.toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 4px 0;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
     cursor: pointer;
-    background: #2a7a2a;
+    background: #1e1b2e;
+    color: #FF8C00;
+    border: 1px solid #3d3b5e;
+    border-radius: 6px;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.tool-btn:active {
+    opacity: 0.8;
+}
+
+#playButton {
+    background: #FF4500;
     color: white;
-    border: 1px solid #1a5a1a;
-    border-radius: 3px;
-    font-weight: bold;
-    transition: background 0.2s, transform 0.1s;
+    border: none;
 }
 
-#shareButton:hover {
-    background: #35933a;
+#lockButton[aria-pressed="true"] {
+    color: #f59e0b;
+    border-color: #f59e0b;
+    background: #1c1505;
 }
 
-#shareButton:active {
-    transform: scale(0.96);
+#shareButton {
+    background: #0891b2;
+    color: white;
+    border: none;
 }
 
 #shareButton.share-success {
-    background: #1a8a5a;
+    background: #059669;
+}
+
+.noteButton:disabled {
+    cursor: default;
+    opacity: 0.6;
 }
 
 .shared-banner {

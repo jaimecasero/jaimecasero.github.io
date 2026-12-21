@@ -238,6 +238,89 @@ function getGroupForRow(rowIndex) {
 
 let timerID;
 var currentBeat = beatArray[0];
+
+// Multi-bar support: bars[0..MAX_BARS-1]; bar 0 is always played, others only if they hold notes
+const MAX_BARS = 4;
+let bars = [currentBeat];
+let barsVisited = [true, false, false, false];
+let currentBarIdx = 0;
+let playbackBarIdx = 0;
+var barSelect;
+
+function emptyBar() {
+    return Array.from({length: MAX_NOTE}, () => Array(MAX_BEATS).fill(0));
+}
+
+function resetBars(firstBar) {
+    bars = [firstBar];
+    for (let b = 1; b < MAX_BARS; b++) bars.push(emptyBar());
+    barsVisited = [true, false, false, false];
+    currentBarIdx = 0;
+    currentBeat = bars[0];
+    if (barSelect) barSelect.value = 0;
+}
+
+function barHasNotes(b) {
+    return bars[b].some(row => row.some(v => v > 0));
+}
+
+function getActiveBars() {
+    const active = [0];
+    for (let b = 1; b < MAX_BARS; b++) {
+        if (barHasNotes(b)) active.push(b);
+    }
+    return active;
+}
+
+let undoStack = []; // deep snapshots of bars, max 20
+let gridLocked = false;
+
+function pushUndo() {
+    undoStack.push({
+        bars: bars.map(b => b.map(row => [...row])),
+        visited: [...barsVisited]
+    });
+    if (undoStack.length > 20) undoStack.shift();
+}
+
+function undo() {
+    if (!undoStack.length) return;
+    const snap = undoStack.pop();
+    bars = snap.bars;
+    barsVisited = snap.visited;
+    currentBeat = bars[currentBarIdx];
+    renderBeatArray();
+}
+
+function clearBar() {
+    if (gridLocked) return;
+    pushUndo();
+    bars[currentBarIdx] = emptyBar();
+    currentBeat = bars[currentBarIdx];
+    renderBeatArray();
+}
+
+function toggleGridLock() {
+    gridLocked = !gridLocked;
+    const btn = document.getElementById('lockButton');
+    btn.setAttribute('aria-pressed', String(gridLocked));
+    document.querySelectorAll('.noteButton').forEach(b => { b.disabled = gridLocked; });
+}
+
+function changeBar() {
+    const newIdx = parseInt(barSelect.value);
+    if (newIdx === currentBarIdx) return;
+    if (!barsVisited[newIdx]) {
+        // First visit to an empty bar: start from a copy of the previous bar
+        if (!barHasNotes(newIdx)) {
+            bars[newIdx] = bars[currentBarIdx].map(row => [...row]);
+        }
+        barsVisited[newIdx] = true;
+    }
+    currentBarIdx = newIdx;
+    currentBeat = bars[newIdx];
+    renderBeatArray();
+}
 let isPlaying = false;
 let mode = 0; // 0= labels 1=volume 2=pan
 
@@ -277,6 +360,7 @@ var playButton;
 
         beatSelect = document.getElementById('beatSelect');
         violaSelect = document.getElementById('violaSelect');
+        barSelect = document.getElementById('barSelect');
         bpmInput = document.getElementById('bpmSelect');
         instrumentTable = document.getElementById('instrumentTable');
         playButton = document.getElementById('playButton');
@@ -288,6 +372,7 @@ var playButton;
             changeBeat();
         }
         changeBpm();
+        undoStack = [];
 
         console.log("initiated");
     }
@@ -298,7 +383,8 @@ var playButton;
 function changeBeat() {
     var beatIndex = beatSelect.value;
     console.log("beat" + beatIndex);
-    currentBeat = beatArray[beatIndex];
+    pushUndo();
+    resetBars(beatArray[beatIndex]);
     bpmInput.value = beatBPMArray[beatIndex];
     changeBpm();
     renderBeatArray();
@@ -434,6 +520,7 @@ function initTable() {
                 newButton.className = "noteButton";
                 // Store the actual beat index on the button for easy lookup
                 newButton.dataset.beatCol = visCols[j - 1];
+                newButton.disabled = gridLocked;
                 newButton.addEventListener("click", (event) => {
                     changeNote(event.target);
                 });
@@ -472,6 +559,7 @@ function changeBpm() {
 }
 
 function changeViola() {
+    pushUndo();
     if (violaSelect.value < 0) {
         //set viola same as gunga
         currentBeat[6] = currentBeat[0];
@@ -503,6 +591,8 @@ const velocityColors = ["white", "#FFA500", "#FF7500", "#FF0000"];
 const velocityMultiplier = [0, 0.5, 1.0, 1.5]; // volume multipliers per velocity level
 
 function changeNote(tdButton) {
+    if (gridLocked) return;
+    pushUndo();
     let row = tdButton.parentElement.parentElement.rowIndex;
     let beatCol = parseInt(tdButton.dataset.beatCol);
     let current = currentBeat[row][beatCol] || 0;
@@ -525,6 +615,8 @@ function scheduler() {
 
 // Playback: grid rows from currentBeat, metronome from fixed pattern
 function scheduleNote(index, when) {
+    const barIdx = playbackBarIdx;
+    const currentBeat = bars[barIdx];
     // Play grid instruments (rows 0-15)
     for (let i = 0; i < MAX_NOTE; i++) {
         let velocity = currentBeat[i][index] || 0;
@@ -556,22 +648,40 @@ function scheduleNote(index, when) {
         }
     }
 
-    setTimeout(() => renderNextColumn(index), (when - audioCtx.currentTime) * 1000);
+    setTimeout(() => {
+        if (isPlaying && barIdx !== currentBarIdx) {
+            currentBarIdx = barIdx;
+            window.currentBeat = bars[barIdx];
+            barSelect.value = barIdx;
+            renderBeatArray();
+        }
+        renderNextColumn(index);
+    }, (when - audioCtx.currentTime) * 1000);
 }
 
 function nextNote() {
     nextNoteTime += sound_delay / 1000;
     currentTime++;
-    if (currentTime >= MAX_BEATS) currentTime = 0;
+    if (currentTime >= MAX_BEATS) {
+        currentTime = 0;
+        const active = getActiveBars();
+        playbackBarIdx = active[(active.indexOf(playbackBarIdx) + 1) % active.length];
+    }
+}
+
+function setPlayIcon(playing) {
+    playButton.querySelector('.play-icon').style.display = playing ? 'none' : '';
+    playButton.querySelector('.pause-icon').style.display = playing ? '' : 'none';
+    playButton.setAttribute('aria-label', playing ? 'Pause' : 'Play');
 }
 
 function playPause() {
     if (isPlaying) {
         stop();
-        playButton.value = "Play";
+        setPlayIcon(false);
     } else {
         startPlayback();
-        playButton.value = "Pause";
+        setPlayIcon(true);
     }
     isPlaying = !isPlaying;
 }
@@ -581,6 +691,7 @@ function startPlayback() {
     audioCtx.resume().then(() => {
         loadSounds().then(() => {
             currentTime = 0;
+            playbackBarIdx = 0;
             nextNoteTime = audioCtx.currentTime;
             scheduler();
         });
@@ -670,22 +781,36 @@ async function initAudio() {
 ////////////////////// SHAREABLE PATTERNS //////////////////////
 
 function encodePattern() {
-    const bytes = new Uint8Array(67);
+    const extra = [];
+    for (let b = 1; b < MAX_BARS; b++) if (barHasNotes(b)) extra.push(b);
+    const bytes = new Uint8Array(67 + (extra.length ? 1 + extra.length * 65 : 0));
     bytes[0] = parseInt(beatSelect.value);
     bytes[1] = parseInt(violaSelect.value) + 2;
     bytes[2] = parseInt(bpmInput.value);
 
-    for (let row = 0; row < MAX_NOTE; row++) {
-        let bits = 0;
-        for (let col = 0; col < MAX_BEATS; col++) {
-            let vel = (currentBeat[row] && currentBeat[row][col]) || 0;
-            bits |= ((vel & 0x3) << (30 - col * 2));
+    const writeBar = (bar, base) => {
+        for (let row = 0; row < MAX_NOTE; row++) {
+            let bits = 0;
+            for (let col = 0; col < MAX_BEATS; col++) {
+                let vel = (bar[row] && bar[row][col]) || 0;
+                bits |= ((vel & 0x3) << (30 - col * 2));
+            }
+            const offset = base + row * 4;
+            bytes[offset]     = (bits >>> 24) & 0xFF;
+            bytes[offset + 1] = (bits >>> 16) & 0xFF;
+            bytes[offset + 2] = (bits >>> 8) & 0xFF;
+            bytes[offset + 3] = bits & 0xFF;
         }
-        const offset = 3 + row * 4;
-        bytes[offset]     = (bits >>> 24) & 0xFF;
-        bytes[offset + 1] = (bits >>> 16) & 0xFF;
-        bytes[offset + 2] = (bits >>> 8) & 0xFF;
-        bytes[offset + 3] = bits & 0xFF;
+    };
+    writeBar(bars[0], 3);
+    // Extra bars: count byte, then [bar index, 64 bytes of grid] per bar
+    if (extra.length) {
+        bytes[67] = extra.length;
+        extra.forEach((b, i) => {
+            const base = 68 + i * 65;
+            bytes[base] = b;
+            writeBar(bars[b], base + 1);
+        });
     }
 
     // Convert to URL-safe base64
@@ -717,15 +842,30 @@ function decodePattern(encoded) {
             g: []
         };
 
-        for (let row = 0; row < MAX_NOTE; row++) {
-            const offset = 3 + row * 4;
-            const bits = (bytes[offset] << 24) | (bytes[offset + 1] << 16) |
-                         (bytes[offset + 2] << 8) | bytes[offset + 3];
-            const rowArr = [];
-            for (let col = 0; col < MAX_BEATS; col++) {
-                rowArr.push((bits >>> (30 - col * 2)) & 0x3);
+        const readBar = (base) => {
+            const grid = [];
+            for (let row = 0; row < MAX_NOTE; row++) {
+                const offset = base + row * 4;
+                const bits = (bytes[offset] << 24) | (bytes[offset + 1] << 16) |
+                             (bytes[offset + 2] << 8) | bytes[offset + 3];
+                const rowArr = [];
+                for (let col = 0; col < MAX_BEATS; col++) {
+                    rowArr.push((bits >>> (30 - col * 2)) & 0x3);
+                }
+                grid.push(rowArr);
             }
-            state.g.push(rowArr);
+            return grid;
+        };
+        state.g = readBar(3);
+        state.extra = [];
+        if (bytes.length > 67) {
+            const n = bytes[67];
+            for (let i = 0; i < n; i++) {
+                const base = 68 + i * 65;
+                if (base + 65 > bytes.length) break;
+                const idx = bytes[base];
+                if (idx >= 1 && idx < MAX_BARS) state.extra.push({idx, grid: readBar(base + 1)});
+            }
         }
 
         return state;
@@ -769,11 +909,10 @@ function fallbackCopyToClipboard(text) {
 
 function showShareFeedback(message) {
     const btn = document.getElementById('shareButton');
-    const originalValue = btn.value;
-    btn.value = message;
+    btn.title = message;
     btn.classList.add('share-success');
     setTimeout(() => {
-        btn.value = originalValue;
+        btn.title = "Copy a shareable link to this pattern";
         btn.classList.remove('share-success');
     }, 2000);
 }
@@ -819,7 +958,7 @@ function loadSharedPattern() {
         }
     }
 
-    currentBeat = beatArray[beatSelect.value].map(row => [...row]);
+    resetBars(beatArray[beatSelect.value].map(row => [...row]));
 
     if (state.g && Array.isArray(state.g)) {
         for (let i = 0; i < state.g.length && i < currentBeat.length; i++) {
@@ -828,6 +967,10 @@ function loadSharedPattern() {
             }
         }
     }
+    (state.extra || []).forEach(e => {
+        bars[e.idx] = e.grid;
+        barsVisited[e.idx] = true;
+    });
 
     changeBpm();
     renderBeatArray();
