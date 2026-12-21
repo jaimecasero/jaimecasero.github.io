@@ -202,14 +202,16 @@ const violaVariation6 = [[2, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0],//viol
 const violaArray = [violaVariation1, violaVariation2, violaVariation3, violaVariation4, violaVariation5, violaVariation6];
 const beatArray = [saoBentoGrandeAngola, angola, saoBentoPequenoAngola, saoBentoGrandeRegional, benguela, empty];
 
-// Builds a bar from 8 eighth-note strokes: D = dong, X = xi (chi), T = txi (din), - = rest.
+// Builds a bar from a stroke string spread evenly over the 16 steps.
+// D = dong (don), I = ding (din), X/T = xi/txi (chi), - = rest.
 // The three berimbaus (gunga, medio, viola) play the same strokes.
 function berimbauBar(strokes) {
     const bar = empty.map(row => row.map(() => 0));
-    const rowOffset = {X: 0, T: 1, D: 2};
+    const rowOffset = {X: 0, T: 0, I: 1, D: 2};
+    const stride = 16 / strokes.length;
     [...strokes].forEach((s, i) => {
         if (s === '-') return;
-        for (let g = 0; g < 3; g++) bar[g * 3 + rowOffset[s]][i * 2] = 2;
+        for (let g = 0; g < 3; g++) bar[g * 3 + rowOffset[s]][i * stride] = 2;
     });
     return bar;
 }
@@ -221,10 +223,22 @@ const iunaBars = [
     berimbauBar("DDDDDXDX"),
     berimbauBar("DTTDDXDX"),
 ];
+// Idalina (Mestre Bimba): one bar per group of 4 beats; triplets approximated on the 16th grid
+const idalinaBars = [
+    berimbauBar("D-------X---D---"),
+    berimbauBar("I-------D-------"),
+    berimbauBar("--------T---T---"),
+    berimbauBar("I---------------"),
+    berimbauBar("----DD-D--------"),
+    berimbauBar("----ID-I--------"),
+    berimbauBar("D-------T---T---"),
+    berimbauBar("I---------------"),
+];
 beatArray.push(iunaBars[0]);
 // Bars 2.. of multi-bar presets, keyed by beatSelect value
-const presetExtraBars = {6: iunaBars.slice(1)};
-const beatBPMArray = [168, 108, 120, 176, 120, 120, 120];
+beatArray.push(idalinaBars[0]);
+const presetExtraBars = {6: iunaBars.slice(1), 7: idalinaBars.slice(1)};
+const beatBPMArray = [168, 108, 120, 176, 120, 120, 120, 108];
 
 // Instrument groups: maps each group to its row indices (grid only, no metronome)
 const instrumentGroups = [
@@ -263,9 +277,9 @@ let timerID;
 var currentBeat = beatArray[0];
 
 // Multi-bar support: bars[0..MAX_BARS-1]; bar 0 is always played, others only if they hold notes
-const MAX_BARS = 4;
+const MAX_BARS = 8;
 let bars = [currentBeat];
-let barsVisited = [true, false, false, false];
+let barsVisited = [true, ...Array(MAX_BARS - 1).fill(false)];
 let currentBarIdx = 0;
 let playbackBarIdx = 0;
 var barSelect;
@@ -277,7 +291,7 @@ function emptyBar() {
 function resetBars(firstBar) {
     bars = [firstBar];
     for (let b = 1; b < MAX_BARS; b++) bars.push(emptyBar());
-    barsVisited = [true, false, false, false];
+    barsVisited = [true, ...Array(MAX_BARS - 1).fill(false)];
     currentBarIdx = 0;
     currentBeat = bars[0];
     if (barSelect) barSelect.value = 0;
