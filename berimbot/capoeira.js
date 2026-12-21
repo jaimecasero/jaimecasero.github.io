@@ -587,7 +587,7 @@ function changeVolume(volumeLevel, groupIndex) {
 }
 
 // Velocity colors: 0=off, 1=soft, 2=normal, 3=loud
-const velocityColors = ["white", "#FFA500", "#FF7500", "#FF0000"];
+const velocityColors = ["#f3e3c3", "#f2b84b", "#e8590c", "#b3141b"];
 const velocityMultiplier = [0, 0.5, 1.0, 1.5]; // volume multipliers per velocity level
 
 function changeNote(tdButton) {
@@ -713,10 +713,10 @@ function renderNextColumn(beatIndex) {
     let prevVisIdx = visCols.indexOf(prevBeatIndex);
 
     if (visIdx >= 0) {
-        allTh[visIdx + 1].style.background = "#D6EEEE";
+        allTh[visIdx + 1].style.background = "#ffc72c";
     }
     if (prevVisIdx >= 0) {
-        allTh[prevVisIdx + 1].style.background = "black";
+        allTh[prevVisIdx + 1].style.background = "transparent";
     }
 }
 

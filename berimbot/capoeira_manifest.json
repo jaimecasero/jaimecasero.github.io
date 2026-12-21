@@ -4,8 +4,8 @@
   "description": "Learn Capoeira Music and practice with a full bateria at any speed",
   "start_url": "./capoeira.html",
   "display": "standalone",
-  "background_color": "#000000",
-  "theme_color": "#FF4500",
+  "background_color": "#1c0f07",
+  "theme_color": "#009c3b",
   "orientation": "any",
   "icons": [
     {
