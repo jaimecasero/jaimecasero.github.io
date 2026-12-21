@@ -38,8 +38,24 @@
     </table>
 
 
-        <input type="button" id="playButton" value="Play" onmousedown="playPause()" title="will play current Toque">
-        <input type="button" id="shareButton" value="Share" onclick="sharePattern()" title="Copy a shareable link to this pattern">
+        <div class="toolbar">
+        <button type="button" id="playButton" class="tool-btn" onmousedown="playPause()" title="Play / Pause beat" aria-label="Play">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="play-icon"><polygon points="5,3 19,12 5,21"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="pause-icon" style="display:none"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+        </button>
+        <button type="button" id="lockButton" class="tool-btn tool-toggle" onclick="toggleGridLock()" title="Lock / Unlock grid editing" aria-pressed="false" aria-label="Lock">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="8" rx="1.5"/><path d="M5 7V5a3 3 0 0 1 6 0v2"/></svg>
+        </button>
+        <button type="button" id="clearButton" class="tool-btn" onclick="clearBar()" title="Clear current bar" aria-label="Clear">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,6 5,6 21,6"/><path d="M19,6l-1,14H6L5,6"/><path d="M10,11v6"/><path d="M14,11v6"/><path d="M9,6V4h6v2"/></svg>
+        </button>
+        <button type="button" id="undoButton" class="tool-btn" onclick="undo()" title="Undo last change" aria-label="Undo">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1,4 1,10 7,10"/><path d="M3.51,15a9,9,0 1,0,.49-4.1"/></svg>
+        </button>
+        <button type="button" id="shareButton" class="tool-btn" onclick="sharePattern()" title="Copy a shareable link to this pattern" aria-label="Share">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        </button>
+        </div>
         <!--
         <input type="button" id="subdivButton" value="16th" onclick="toggleSubdivision()" title="Toggle between 8th and 16th note grid">
 
@@ -58,6 +74,12 @@
             <option value="4">Benguela</option>
             <option value="5">Empty</option>
         </select>
+    <select id="barSelect" title="Bar" onchange="changeBar();">
+        <option value="0">Bar 1</option>
+        <option value="1">Bar 2</option>
+        <option value="2">Bar 3</option>
+        <option value="3">Bar 4</option>
+    </select>
     <select id="violaSelect" onchange="changeViola();">
         <option selected="selected" value="-1">base</option>
         <option value="0">variation 1</option>
