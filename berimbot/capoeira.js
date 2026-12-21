@@ -223,41 +223,30 @@ const iunaBars = [
     berimbauBar("DDDDDXDX"),
     berimbauBar("DTTDDXDX"),
 ];
-// Idalina (Mestre Bimba): one bar per group of 4 beats; triplets approximated on the 16th grid
-const idalinaBars = [
-    berimbauBar("D-------X---D---"),
-    berimbauBar("I-------D-------"),
-    berimbauBar("--------T---T---"),
-    berimbauBar("I---------------"),
-    berimbauBar("----DD-D--------"),
-    berimbauBar("----ID-I--------"),
-    berimbauBar("D-------T---T---"),
-    berimbauBar("I---------------"),
-];
+// Toques below are written as boxes of 4 beats (8 steps each); two boxes make one bar.
+// Triplets in the source notation are simplified to an 8th-note duplet.
+function boxesToBars(boxes) {
+    const bars = [];
+    for (let i = 0; i < boxes.length; i += 2) bars.push(berimbauBar(boxes[i] + boxes[i + 1]));
+    return bars;
+}
+
+// Idalina (Mestre Bimba)
+const idalinaBars = boxesToBars([
+    "D---X-D-", "I---D---", "----T-T-", "I-------",
+    "--DD----", "--ID----", "D---T-T-", "I-------",
+]);
+// Cavalaria (Mestre Bimba)
+const cavalariaBars = boxesToBars([
+    "D---X---", "D---X---", "D---X---", "D---I---",
+    "D---X---", "--DD----", "--DD----", "D---I---",
+]);
+// Santa Maria (Mestre Bimba)
+const santaMariaBars = boxesToBars([
+    "D-------", "I-------", "D---I-D-", "D-------",
+    "D---D---", "I---D---", "D---I-D-", "I-------",
+]);
 beatArray.push(iunaBars[0]);
-// Bars 2.. of multi-bar presets, keyed by beatSelect value
-// Cavalaria (Mestre Bimba): one bar per group of 4 beats; triplets approximated on the 16th grid
-const cavalariaBars = [
-    berimbauBar("D-------X-------"),
-    berimbauBar("D-------X-------"),
-    berimbauBar("D-------X-------"),
-    berimbauBar("D-------I-------"),
-    berimbauBar("D-------X-------"),
-    berimbauBar("----DD-D--------"),
-    berimbauBar("----DD-D--------"),
-    berimbauBar("D-------I-------"),
-];
-// Santa Maria (Mestre Bimba): one bar per group of 4 beats
-const santaMariaBars = [
-    berimbauBar("D---------------"),
-    berimbauBar("I---------------"),
-    berimbauBar("D-------I---D---"),
-    berimbauBar("D---------------"),
-    berimbauBar("D-------D-------"),
-    berimbauBar("I-------D-------"),
-    berimbauBar("D-------I---D---"),
-    berimbauBar("I---------------"),
-];
 beatArray.push(idalinaBars[0]);
 beatArray.push(cavalariaBars[0]);
 beatArray.push(santaMariaBars[0]);
@@ -301,7 +290,7 @@ let timerID;
 var currentBeat = beatArray[0];
 
 // Multi-bar support: bars[0..MAX_BARS-1]; bar 0 is always played, others only if they hold notes
-const MAX_BARS = 8;
+const MAX_BARS = 4;
 let bars = [currentBeat];
 let barsVisited = [true, ...Array(MAX_BARS - 1).fill(false)];
 let currentBarIdx = 0;
