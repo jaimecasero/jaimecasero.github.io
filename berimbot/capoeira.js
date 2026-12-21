@@ -201,7 +201,30 @@ const violaVariation6 = [[2, 0, 2, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0],//viol
 ];
 const violaArray = [violaVariation1, violaVariation2, violaVariation3, violaVariation4, violaVariation5, violaVariation6];
 const beatArray = [saoBentoGrandeAngola, angola, saoBentoPequenoAngola, saoBentoGrandeRegional, benguela, empty];
-const beatBPMArray = [168, 108, 120, 176, 120, 120];
+
+// Builds a bar from 8 eighth-note strokes: D = dong, X = xi (chi), T = txi (din), - = rest.
+// The three berimbaus (gunga, medio, viola) play the same strokes.
+function berimbauBar(strokes) {
+    const bar = empty.map(row => row.map(() => 0));
+    const rowOffset = {X: 0, T: 1, D: 2};
+    [...strokes].forEach((s, i) => {
+        if (s === '-') return;
+        for (let g = 0; g < 3; g++) bar[g * 3 + rowOffset[s]][i * 2] = 2;
+    });
+    return bar;
+}
+
+// Iuna (Mestre Bimba): 8 groups of 4 strokes, two groups per bar
+const iunaBars = [
+    berimbauBar("DXDXDXDX"),
+    berimbauBar("DTTDDXDX"),
+    berimbauBar("DDDDDXDX"),
+    berimbauBar("DTTDDXDX"),
+];
+beatArray.push(iunaBars[0]);
+// Bars 2.. of multi-bar presets, keyed by beatSelect value
+const presetExtraBars = {6: iunaBars.slice(1)};
+const beatBPMArray = [168, 108, 120, 176, 120, 120, 120];
 
 // Instrument groups: maps each group to its row indices (grid only, no metronome)
 const instrumentGroups = [
@@ -385,6 +408,10 @@ function changeBeat() {
     console.log("beat" + beatIndex);
     pushUndo();
     resetBars(beatArray[beatIndex]);
+    (presetExtraBars[beatIndex] || []).forEach((bar, i) => {
+        bars[i + 1] = bar.map(row => [...row]);
+        barsVisited[i + 1] = true;
+    });
     bpmInput.value = beatBPMArray[beatIndex];
     changeBpm();
     renderBeatArray();
