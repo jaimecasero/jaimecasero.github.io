@@ -236,9 +236,21 @@ const idalinaBars = [
 ];
 beatArray.push(iunaBars[0]);
 // Bars 2.. of multi-bar presets, keyed by beatSelect value
+// Cavalaria (Mestre Bimba): one bar per group of 4 beats; triplets approximated on the 16th grid
+const cavalariaBars = [
+    berimbauBar("D-------X-------"),
+    berimbauBar("D-------X-------"),
+    berimbauBar("D-------X-------"),
+    berimbauBar("D-------I-------"),
+    berimbauBar("D-------X-------"),
+    berimbauBar("----DD-D--------"),
+    berimbauBar("----DD-D--------"),
+    berimbauBar("D-------I-------"),
+];
 beatArray.push(idalinaBars[0]);
-const presetExtraBars = {6: iunaBars.slice(1), 7: idalinaBars.slice(1)};
-const beatBPMArray = [168, 108, 120, 176, 120, 120, 120, 108];
+beatArray.push(cavalariaBars[0]);
+const presetExtraBars = {6: iunaBars.slice(1), 7: idalinaBars.slice(1), 8: cavalariaBars.slice(1)};
+const beatBPMArray = [168, 108, 120, 176, 120, 120, 120, 108, 168];
 
 // Instrument groups: maps each group to its row indices (grid only, no metronome)
 const instrumentGroups = [
