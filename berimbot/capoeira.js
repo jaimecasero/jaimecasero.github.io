@@ -247,10 +247,22 @@ const cavalariaBars = [
     berimbauBar("----DD-D--------"),
     berimbauBar("D-------I-------"),
 ];
+// Santa Maria (Mestre Bimba): one bar per group of 4 beats
+const santaMariaBars = [
+    berimbauBar("D---------------"),
+    berimbauBar("I---------------"),
+    berimbauBar("D-------I---D---"),
+    berimbauBar("D---------------"),
+    berimbauBar("D-------D-------"),
+    berimbauBar("I-------D-------"),
+    berimbauBar("D-------I---D---"),
+    berimbauBar("I---------------"),
+];
 beatArray.push(idalinaBars[0]);
 beatArray.push(cavalariaBars[0]);
-const presetExtraBars = {6: iunaBars.slice(1), 7: idalinaBars.slice(1), 8: cavalariaBars.slice(1)};
-const beatBPMArray = [168, 108, 120, 176, 120, 120, 120, 108, 168];
+beatArray.push(santaMariaBars[0]);
+const presetExtraBars = {6: iunaBars.slice(1), 7: idalinaBars.slice(1), 8: cavalariaBars.slice(1), 9: santaMariaBars.slice(1)};
+const beatBPMArray = [168, 108, 120, 176, 120, 120, 120, 108, 168, 108];
 
 // Instrument groups: maps each group to its row indices (grid only, no metronome)
 const instrumentGroups = [
