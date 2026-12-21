@@ -1,27 +1,59 @@
+:root {
+    --wood: #1c0f07;
+    --wood-light: #2e1a0e;
+    --cream: #f3e3c3;
+    --cream-dark: #dcc79a;
+    --gold: #ffc72c;
+    --green: #009c3b;
+    --blue: #002776;
+    --red: #c1272d;
+    --ember: #e8590c;
+}
+
 html, body {
   width:  100%;
   height: 100%;
   margin: 0;
-  background-color: black;
-  color: orangered;
+  background-color: var(--wood);
+  background-image: radial-gradient(circle at 20% 10%, rgba(255,199,44,0.07) 0, transparent 45%),
+                    radial-gradient(circle at 85% 90%, rgba(0,156,59,0.07) 0, transparent 45%);
+  background-attachment: fixed;
+  color: var(--gold);
+  font-family: Georgia, "Palatino Linotype", serif;
+}
+
+/* Brazilian-flag palette "corda" stripe across the top, like a capoeira cord */
+body::before {
+    content: "";
+    display: block;
+    height: 6px;
+    background: repeating-linear-gradient(90deg,
+        var(--green) 0 24px, var(--gold) 24px 48px, var(--blue) 48px 72px, var(--cream) 72px 96px);
 }
 
 .current_tempo  {
     background-color: #D6EEEE;
 }
 table.instrument_table  td {
-    background-color: white;
+    background-color: var(--cream);
     text-align: center;
     vertical-align: middle;
 }
 
 /* Downbeat columns (1, 2, 3, 4) get subtle highlight */
 table.instrument_table td.downbeat {
-    background-color: #DDDDDD;
+    background-color: var(--cream-dark);
+}
+
+table.instrument_table th {
+    color: var(--cream-dark);
+    font-size: 12px;
+    font-weight: normal;
 }
 
 table.instrument_table th.downbeat {
-    color: #FFD700;
+    color: var(--gold);
+    font-weight: bold;
 }
 
 table.instrument_table {
@@ -37,36 +69,44 @@ td {
     width: 100%;
     height: 100%;
     box-sizing: border-box;
-    border: 1px solid #ccc;
+    border: 1px solid #b9a67a;
+    border-radius: 3px;
     padding: 0;
     margin: 0;
     cursor: pointer;
 }
 
 table.instrument_table tr:nth-child(3) td{
-    border-bottom: 3px solid black;
+    border-bottom: 3px solid var(--ember);
 }
 table.instrument_table tr:nth-child(6) td{
-    border-bottom: 3px solid black;
+    border-bottom: 3px solid var(--ember);
 }
 table.instrument_table tr:nth-child(9) td{
-    border-bottom: 3px solid black;
+    border-bottom: 3px solid var(--ember);
 }
 
 table.instrument_table tr:nth-child(11) td{
-    border-bottom: 3px solid black;
+    border-bottom: 3px solid var(--ember);
 }
 
 table.instrument_table tr:nth-child(13) td{
-    border-bottom: 3px solid black;
+    border-bottom: 3px solid var(--ember);
 }
 
 table.instrument_table tr:nth-child(15) td{
-    border-bottom: 3px solid black;
+    border-bottom: 3px solid var(--ember);
 }
 
 table.instrument_table tr:nth-child(16) td{
-    border-bottom: 3px solid black;
+    border-bottom: 3px solid var(--ember);
+}
+
+table.instrument_table td:first-child {
+    background-color: var(--wood-light);
+    color: var(--cream);
+    font-size: 11px;
+    border-left: 3px solid var(--gold);
 }
 
 table.instrument_table td:nth-child(1) {
@@ -148,9 +188,9 @@ input[type="range"].panSlider::-moz-range-thumb {
     height: 40px;
     flex-shrink: 0;
     cursor: pointer;
-    background: #1e1b2e;
-    color: #FF8C00;
-    border: 1px solid #3d3b5e;
+    background: var(--wood-light);
+    color: var(--gold);
+    border: 1px solid #6b4423;
     border-radius: 6px;
     padding: 0;
     -webkit-tap-highlight-color: transparent;
@@ -162,9 +202,9 @@ input[type="range"].panSlider::-moz-range-thumb {
 }
 
 #playButton {
-    background: #FF4500;
-    color: white;
-    border: none;
+    background: var(--green);
+    color: var(--gold);
+    border: 2px solid var(--gold);
 }
 
 #lockButton[aria-pressed="true"] {
@@ -174,13 +214,13 @@ input[type="range"].panSlider::-moz-range-thumb {
 }
 
 #shareButton {
-    background: #0891b2;
-    color: white;
-    border: none;
+    background: var(--blue);
+    color: var(--gold);
+    border: 1px solid var(--gold);
 }
 
 #shareButton.share-success {
-    background: #059669;
+    background: var(--green);
 }
 
 .noteButton:disabled {
@@ -193,8 +233,8 @@ input[type="range"].panSlider::-moz-range-thumb {
     top: 0;
     left: 0;
     right: 0;
-    background: #2a7a2a;
-    color: white;
+    background: var(--green);
+    color: var(--gold);
     text-align: center;
     padding: 10px 16px;
     font-family: sans-serif;
@@ -263,7 +303,33 @@ input[type="range"].panSlider::-moz-range-thumb {
 
 .groupLabel {
     font-size: 10px;
-    color: #999;
+    color: var(--cream-dark);
     text-align: center;
     font-family: sans-serif;
+}
+/* ===== CONTROLS ===== */
+
+#settingsForm {
+    padding: 0 2px;
+}
+
+select {
+    background: var(--wood-light);
+    color: var(--gold);
+    border: 1px solid #6b4423;
+    border-radius: 6px;
+    padding: 6px 4px;
+    font-family: inherit;
+    font-size: 13px;
+    margin-top: 6px;
+    cursor: pointer;
+}
+
+input[type="button"].modeButton {
+    background: var(--wood-light);
+    color: var(--gold);
+    border: 1px solid #6b4423;
+    border-radius: 4px;
+    font-family: inherit;
+    font-size: 10px;
 }
