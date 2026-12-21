@@ -55,6 +55,9 @@
         <button type="button" id="shareButton" class="tool-btn" onclick="sharePattern()" title="Copy a shareable link to this pattern" aria-label="Share">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
         </button>
+        <button type="button" id="settingsButton" class="tool-btn" onclick="openSettings()" title="Settings: beat, bar, tempo, variation, mixer" aria-label="Settings">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        </button>
         </div>
         <!--
         <input type="button" id="subdivButton" value="16th" onclick="toggleSubdivision()" title="Toggle between 8th and 16th note grid">
@@ -65,8 +68,18 @@
                    oninput="changeMetronomeVolume(this.value)" title="Metronome volume (0 = off)">
         </span>
         -->
-    <BR>
-        <select id="beatSelect" onchange="changeBeat();">
+
+</form>
+<div id="settingsOverlay" class="overlay" hidden onclick="if (event.target === this) closeSettings()">
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Settings">
+        <div class="sheet-header">
+            <h2>Settings</h2>
+            <button type="button" class="tool-btn" onclick="closeSettings()" aria-label="Close">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+            </button>
+        </div>
+        <div class="fields">
+            <label class="field"><span>Beat</span><select id="beatSelect" onchange="changeBeat();">
             <option selected="selected" value="0">SBGrandeAngola</option>
             <option value="1">Angola</option>
             <option value="2">SBPeqAngola</option>
@@ -77,23 +90,14 @@
             <option value="7">Idalina (4 bars)</option>
             <option value="8">Cavalaria (4 bars)</option>
             <option value="9">Santa Maria (4 bars)</option>
-        </select>
-    <select id="barSelect" title="Bar" onchange="changeBar();">
+        </select></label>
+            <label class="field"><span>Bar</span><select id="barSelect" title="Bar" onchange="changeBar();">
         <option value="0">Bar 1</option>
         <option value="1">Bar 2</option>
         <option value="2">Bar 3</option>
         <option value="3">Bar 4</option>
-    </select>
-    <select id="violaSelect" onchange="changeViola();">
-        <option selected="selected" value="-1">base</option>
-        <option value="0">variation 1</option>
-        <option value="1">variation 2</option>
-        <option value="2">variation 3</option>
-        <option value="3">variation 4</option>
-        <option value="4">variation 5</option>
-        <option value="5">variation 6</option>
-    </select>
-    <select id="bpmSelect" title="Select music speed" onchange="changeBpm()">
+    </select></label>
+            <label class="field"><span>Tempo</span><select id="bpmSelect" title="Select music speed" onchange="changeBpm()">
         <option value="40">Largo (40)</option>
         <option value="60">Adagio (60)</option>
         <option value="76">Andante (76)</option>
@@ -102,9 +106,21 @@
         <option value="168">Vivace (168)</option>
         <option value="176">Presto (176)</option>
         <option value="200">Prestissimo (200)</option>
-    </select>
-
-</form>
+    </select></label>
+            <label class="field"><span>Viola</span><select id="violaSelect" onchange="changeViola();">
+        <option selected="selected" value="-1">base</option>
+        <option value="0">variation 1</option>
+        <option value="1">variation 2</option>
+        <option value="2">variation 3</option>
+        <option value="3">variation 4</option>
+        <option value="4">variation 5</option>
+        <option value="5">variation 6</option>
+    </select></label>
+        </div>
+        <div class="mixer-head"><span></span><span>Volume</span><span>Pan</span></div>
+        <div id="mixer"></div>
+    </div>
+</div>
 <script>
     if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {

@@ -372,7 +372,6 @@ function changeBar() {
     renderBeatArray();
 }
 let isPlaying = false;
-let mode = 0; // 0= labels 1=volume 2=pan
 
 // Subdivision: 8 = 8th notes (8 visible columns), 16 = 16th notes (16 visible columns)
 let subdivision = 8;
@@ -416,6 +415,7 @@ var playButton;
         playButton = document.getElementById('playButton');
         initHeader();
         initTable();
+        initMixer();
         initAudio();
 
         if (!loadSharedPattern()) {
@@ -484,19 +484,6 @@ function initHeader() {
         let newCell = document.createElement("th");
         newHeaderRow.appendChild(newCell);
         if (i === 0) {
-            let modeButton = document.createElement("input");
-            modeButton.type = "button";
-            modeButton.className = "modeButton";
-            modeButton.value = "Vol/Pan";
-            modeButton.addEventListener("click", (event) => {
-                mode = mode + 1;
-                if (mode > 2) {
-                    mode = 0;
-                }
-                initTable();
-                renderBeatArray();
-            });
-            newCell.appendChild(modeButton);
         } else {
             let visCols = getVisibleColumns();
             let beatCol = visCols[i - 1];
@@ -521,48 +508,12 @@ function initTable() {
         let newTableRow = document.createElement("tr");
         tBody.appendChild(newTableRow);
 
-        let groupIndex = getGroupForRow(i);
-        let group = instrumentGroups[groupIndex];
-        let isFirstRowOfGroup = (group.rows[0] === i);
 
         for (let j = 0; j < numCols + 1; j++) {
             let newCell = document.createElement("td");
             newTableRow.appendChild(newCell);
             if (j === 0) {
-                if (mode === 0) {
-                    newCell.innerHTML = soundLabel[i];
-                } else if (isFirstRowOfGroup) {
-                    if (mode === 1) {
-                        let volSlide = document.createElement("input");
-                        volSlide.type = "range";
-                        volSlide.min = "0";
-                        volSlide.max = "100";
-                        volSlide.value = groupVolumeArray[groupIndex];
-                        volSlide.className = "volumeSlider";
-                        volSlide.step = "10";
-                        const gIdx = groupIndex;
-                        volSlide.addEventListener("change", (event) => {
-                            changeVolume(event.target.value, gIdx);
-                        });
-                        newCell.appendChild(volSlide);
-                    } else if (mode === 2) {
-                        let panSlide = document.createElement("input");
-                        panSlide.type = "range";
-                        panSlide.min = "-1";
-                        panSlide.max = "1";
-                        panSlide.value = groupPanArray[groupIndex];
-                        panSlide.className = "panSlider";
-                        panSlide.step = "1";
-                        const gIdx = groupIndex;
-                        panSlide.addEventListener("change", (event) => {
-                            changePanning(event.target.value, gIdx);
-                        });
-                        newCell.appendChild(panSlide);
-                    }
-                } else {
-                    newCell.innerHTML = group.name;
-                    newCell.className = "groupLabel";
-                }
+                newCell.innerHTML = soundLabel[i];
             } else {
                 // Highlight downbeat columns (beats 1, 2, 3, 4 = indices 0, 4, 8, 12)
                 let beatCol = visCols[j - 1];
@@ -605,6 +556,50 @@ function renderBeatArray() {
             }
         }
     }
+}
+
+////////////////////// SETTINGS POPUP //////////////////////
+
+function openSettings() {
+    document.getElementById('settingsOverlay').hidden = false;
+}
+
+function closeSettings() {
+    document.getElementById('settingsOverlay').hidden = true;
+}
+
+function initMixer() {
+    const mixer = document.getElementById('mixer');
+    instrumentGroups.forEach((group, g) => {
+        const row = document.createElement('div');
+        row.className = 'mixer-row';
+        const name = document.createElement('span');
+        name.className = 'mixer-name';
+        name.textContent = group.name;
+        const vol = document.createElement('input');
+        vol.type = 'range';
+        vol.min = '0';
+        vol.max = '100';
+        vol.step = '10';
+        vol.value = groupVolumeArray[g];
+        vol.className = 'volumeSlider';
+        vol.title = group.name + ' volume';
+        vol.setAttribute('aria-label', group.name + ' volume');
+        vol.addEventListener('input', e => changeVolume(e.target.value, g));
+        const pan = document.createElement('input');
+        pan.type = 'range';
+        pan.min = '-1';
+        pan.max = '1';
+        pan.step = '1';
+        pan.value = groupPanArray[g];
+        pan.className = 'panSlider';
+        pan.title = group.name + ' pan (left / center / right)';
+        pan.setAttribute('aria-label', group.name + ' pan');
+        pan.addEventListener('input', e => changePanning(e.target.value, g));
+        row.append(name, vol, pan);
+        mixer.appendChild(row);
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSettings(); });
 }
 
 function changeBpm() {
