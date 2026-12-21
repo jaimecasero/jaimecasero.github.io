@@ -1,4 +1,4 @@
-const CACHE_NAME = 'capoeira-v1.8.0';
+const CACHE_NAME = 'capoeira-v1.10.0';
 const ASSETS_TO_CACHE = [
     './capoeira.html',
     './capoeira.js',
@@ -56,25 +56,29 @@ self.addEventListener('activate', (event) => {
     self.clients.claim();
 });
 
-// Fetch: serve from cache first, fall back to network
+// Fetch: network first for app code (so updates and new beats show up), cache first for audio/images
 self.addEventListener('fetch', (event) => {
-    event.respondWith(
-        caches.match(event.request).then((cachedResponse) => {
-            if (cachedResponse) {
-                return cachedResponse;
-            }
-            // Not in cache — fetch from network and cache for next time
-            return fetch(event.request).then((response) => {
-                // Only cache successful same-origin responses
-                if (!response || response.status !== 200 || response.type !== 'basic') {
-                    return response;
+    if (event.request.method !== 'GET') return;
+    const isMedia = /\.(wav|png|jpe?g)$/.test(new URL(event.request.url).pathname);
+    if (isMedia) {
+        event.respondWith(
+            caches.match(event.request).then((cached) => cached || fetch(event.request).then((response) => {
+                if (response && response.status === 200 && response.type === 'basic') {
+                    const copy = response.clone();
+                    caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
                 }
-                const responseToCache = response.clone();
-                caches.open(CACHE_NAME).then((cache) => {
-                    cache.put(event.request, responseToCache);
-                });
                 return response;
-            });
-        })
+            }))
+        );
+        return;
+    }
+    event.respondWith(
+        fetch(event.request).then((response) => {
+            if (response && response.status === 200 && response.type === 'basic') {
+                const copy = response.clone();
+                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+            }
+            return response;
+        }).catch(() => caches.match(event.request, {ignoreSearch: true}))
     );
 });
