@@ -14,6 +14,11 @@ const QUARTER_CHAR = "&#119135;";
 const EIGHTH_CHAR = "&#119136;";
 const SIXTEENTH_CHAR = "&#119137;";
 const THIRTY_SECOND_CHAR = "&#119138;";
+const NOTEHEAD_CHAR = "&#119128;"; // stemless head used under beams
+// Where the head/stem sit inside a rendered note span (fractions of its box)
+const HEAD_CENTER_Y = 0.5;
+const STEM_X_UP = 0.9;
+const STEM_X_DOWN = 0.1;
 
 // Stem-down SVG note images for kick drum
 const QUARTER_DOWN_SVG = "<img src='img/quarter-down.svg' class='stem-down-note'>";
@@ -211,9 +216,9 @@ function noteDurationToSymbol(duration, ppq) {
     return symbol;
 }
 
-function shapedPercussionSymbol(duration, ppq, midiNote) {
+function shapedPercussionSymbol(duration, ppq, midiNote, beamed) {
     const beats = duration / ppq;
-    const flags = beats >= 1 ? 0 : beats >= 0.5 ? 1 : beats >= 0.25 ? 2 : 3;
+    const flags = beamed || beats >= 1 ? 0 : beats >= 0.5 ? 1 : beats >= 0.25 ? 2 : 3;
     let paths = '';
     for (let i = 0; i < flags; i++) {
         const y = 5 + i * 6;
@@ -233,7 +238,7 @@ function shapedPercussionSymbol(duration, ppq, midiNote) {
         }
     }
     const stemEnd = midiNote === COWBELL ? 32 : 36;
-    return `<svg class="shaped-percussion-note" viewBox="0 0 20 42" aria-hidden="true">${head}<path d="M13 5 H14.5 V${stemEnd} H13 Z"/>${paths}</svg>`;
+    return `<svg class="shaped-percussion-note" viewBox="0 0 20 42" aria-hidden="true">${head}${beamed ? '' : `<path d="M13 5 H14.5 V${stemEnd} H13 Z"/>`}${paths}</svg>`;
 }
 
 
@@ -695,6 +700,7 @@ function renderBar(table, barStep) {
     }
 
     const gridStep = getGridStep();
+    const items = [];
     for (let i = 0; i < CLEF_COLUMNS ; i++) {
         let matchTick = (barStep + i) * gridStep;
         if (usingImportedSong && barStep + i >= importedSteps) continue;
@@ -705,72 +711,196 @@ function renderBar(table, barStep) {
         const hint = getStickingHint(matchTick);
         if (hint) setClefText(hint, "sticking-hint", STICKING_ROW, i, table);
         for (let j = 0; j < midiData.tracks[drumTrack].notes.length; j++) {
-            if (midiData.tracks[drumTrack].notes[j].ticks === matchTick) {
-                const midiNote = midiData.tracks[drumTrack].notes[j].midi;
-                // Level-based instrument filter
-                if (selectedLevel === 1 && !LEVEL1_INSTRUMENTS.includes(midiNote)) continue;
-                if (selectedLevel === 2 && !LEVEL2_INSTRUMENTS.includes(midiNote)) continue;
-                if (selectedLevel === 3 && !LEVEL3_INSTRUMENTS.includes(midiNote)) continue;
-                let clefIndex = midiToClefIndex(midiNote);
-                if (clefIndex > -1) {
-
-                    let noteClass = "note-on-line";
-                    if (clefIndex % 2 === 0) {
-                        noteClass = "note-on-space";
-                    }
-
-                    console.log("clefRowIndex:" + clefIndex + " class:" + " noteClass: " + noteClass);
-                    let noteSymbol;
-                    const noteDuration = midiData.tracks[drumTrack].notes[j].durationTicks + (usingImportedSong ? 1 : 0);
-                    // Kick drum: stem-down SVG notes
-                    if (midiNote === ACOUSTIC_BASS_DRUM_MIDI || midiNote === BASS_DRUM_MIDI) {
-                        noteClass += " stem-down";
-                        const beats = noteDuration / midiData.header.ppq;
-                        if (beats >= 0.5) noteSymbol = QUARTER_DOWN_SVG;
-                        else if (beats >= 0.25) noteSymbol = EIGHTH_DOWN_SVG;
-                        else noteSymbol = SIXTEENTH_DOWN_SVG;
-                    } else {
-                        noteSymbol = noteDurationToSymbol(noteDuration, midiData.header.ppq);
-                        // X noteheads for cymbals and hi-hats (standard drum notation)
-                        switch (midiNote) {
-                            case CLOSED_HIHAT_MIDI:
-                            case PEDAL_HIHAT_MIDI:
-                                noteSymbol = "&#119107;"; // closed X notehead
-                                break;
-                            case OPEN_HI_HAT_MIDI:
-                            case RIDE_CYMBAL_1:
-                                noteSymbol = "&#119109;"; // open X notehead
-                                break;
-                            case COWBELL:
-                            case RIDE_BELL:
-                            case CRASH_CYMBAL_1:
-                            case CRASH_CYMBAL_2:
-                            case CHINESE_CYMBAL:
-                            case SPLASH_CYMBAL:
-                                noteClass += " shaped-percussion";
-                                noteSymbol = shapedPercussionSymbol(noteDuration, midiData.header.ppq, midiNote);
-                                break;
-                            case SIDE_STICK_MIDI:
-                                noteSymbol = "&#119107;"; // X notehead for side stick/cross stick
-                                break;
-                        }
-                    }
-                    // Ghost & accent based on velocity
-                    const velocity = Math.round(midiData.tracks[drumTrack].notes[j].velocity * 127);
-                    if (velocity <= GHOST_VELOCITY_MAX) {
-                        // Ghost note: wrap in parentheses
-                        noteSymbol = "(" + noteSymbol + ")";
-                        noteClass += " ghost-note";
-                    } else if (velocity > ACCENT_VELOCITY_MIN) {
-                        // Accent note: add > mark above
-                        noteClass += " accent-note";
-                    }
-
-                    setClefText(noteSymbol, noteClass, clefIndex, i, table);
-                }
-            }
+            const note = midiData.tracks[drumTrack].notes[j];
+            if (note.ticks !== matchTick) continue;
+            const midiNote = note.midi;
+            // Level-based instrument filter
+            if (selectedLevel === 1 && !LEVEL1_INSTRUMENTS.includes(midiNote)) continue;
+            if (selectedLevel === 2 && !LEVEL2_INSTRUMENTS.includes(midiNote)) continue;
+            if (selectedLevel === 3 && !LEVEL3_INSTRUMENTS.includes(midiNote)) continue;
+            const clefIndex = midiToClefIndex(midiNote);
+            if (clefIndex > -1) items.push({column: i, note, midiNote, clefIndex, down: isKick(midiNote)});
         }
     }
+
+    const beams = computeBeams(items, gridStep);
+    items.forEach(item => {
+        const {column: i, note, midiNote, clefIndex} = item;
+        const beamed = beams.beamedColumns[item.down ? "down" : "up"].has(i);
+        let noteClass = clefIndex % 2 === 0 ? "note-on-space" : "note-on-line";
+        let noteSymbol;
+        const noteDuration = note.durationTicks + (usingImportedSong ? 1 : 0);
+        if (item.down) {
+            if (beamed) {
+                noteSymbol = NOTEHEAD_CHAR;
+            } else {
+                // Kick drum: stem-down SVG notes
+                noteClass += " stem-down";
+                const beats = noteDuration / midiData.header.ppq;
+                if (beats >= 0.5) noteSymbol = QUARTER_DOWN_SVG;
+                else if (beats >= 0.25) noteSymbol = EIGHTH_DOWN_SVG;
+                else noteSymbol = SIXTEENTH_DOWN_SVG;
+            }
+        } else {
+            noteSymbol = beamed ? NOTEHEAD_CHAR : noteDurationToSymbol(noteDuration, midiData.header.ppq);
+            // X noteheads for cymbals and hi-hats (standard drum notation)
+            switch (midiNote) {
+                case CLOSED_HIHAT_MIDI:
+                case PEDAL_HIHAT_MIDI:
+                    noteSymbol = "&#119107;"; // closed X notehead
+                    break;
+                case OPEN_HI_HAT_MIDI:
+                case RIDE_CYMBAL_1:
+                    noteSymbol = "&#119109;"; // open X notehead
+                    break;
+                case COWBELL:
+                case RIDE_BELL:
+                case CRASH_CYMBAL_1:
+                case CRASH_CYMBAL_2:
+                case CHINESE_CYMBAL:
+                case SPLASH_CYMBAL:
+                    noteClass += " shaped-percussion";
+                    noteSymbol = shapedPercussionSymbol(noteDuration, midiData.header.ppq, midiNote, beamed);
+                    break;
+                case SIDE_STICK_MIDI:
+                    noteSymbol = "&#119107;"; // X notehead for side stick/cross stick
+                    break;
+            }
+        }
+        // Ghost & accent based on velocity
+        const velocity = Math.round(note.velocity * 127);
+        if (velocity <= GHOST_VELOCITY_MAX) {
+            // Ghost note: wrap in parentheses
+            noteSymbol = "(" + noteSymbol + ")";
+            noteClass += " ghost-note";
+        } else if (velocity > ACCENT_VELOCITY_MIN) {
+            // Accent note: add > mark above
+            noteClass += " accent-note";
+        }
+
+        setClefText(noteSymbol, noteClass, clefIndex, i, table);
+    });
+    drawBeams(table, beams, items);
+}
+
+function isKick(midiNote) {
+    return midiNote === ACOUSTIC_BASS_DRUM_MIDI || midiNote === BASS_DRUM_MIDI;
+}
+
+// Ticks covered by one beam group: a beat, or a dotted quarter in compound meters (6/8, 9/8, 12/8)
+function getBeamGroupTicks() {
+    const ppq = midiData.header.ppq;
+    const signatures = midiData.header.timeSignatures;
+    if (signatures && signatures.length > 0) {
+        const [numerator, denominator] = signatures[0].timeSignature;
+        if (denominator === 8 && numerator > 3 && numerator % 3 === 0) return ppq * 1.5;
+    }
+    return ppq;
+}
+
+// Groups onsets per beat and voice (stems up / kick stems down) and works out
+// the beam segments: {voice, from, to, level} with columns as endpoints
+function computeBeams(items, gridStep) {
+    const ppq = midiData.header.ppq;
+    const groupCols = Math.max(1, Math.round(getBeamGroupTicks() / gridStep));
+    const result = {segments: [], stems: [], beamedColumns: {up: new Set(), down: new Set()}};
+    ["up", "down"].forEach(voice => {
+        const columns = [...new Set(items.filter(it => it.down === (voice === "down")).map(it => it.column))];
+        const groups = new Map();
+        columns.forEach(c => {
+            const g = Math.floor(c / groupCols);
+            if (!groups.has(g)) groups.set(g, []);
+            groups.get(g).push(c);
+        });
+        groups.forEach((cols, g) => {
+            if (cols.length < 2) return;
+            cols.sort((a, b) => a - b);
+            const groupEnd = (g + 1) * groupCols;
+            const gap = k => ((k + 1 < cols.length ? cols[k + 1] : groupEnd) - cols[k]) * gridStep;
+            const shortGap = ppq / 4 + 1; // sixteenth or shorter
+            cols.forEach(c => result.beamedColumns[voice].add(c));
+            result.stems.push({voice, columns: cols});
+            result.segments.push({voice, from: cols[0], to: cols[cols.length - 1], level: 0});
+            for (let k = 0; k < cols.length; k++) {
+                const connected = k + 1 < cols.length && gap(k) < shortGap;
+                if (connected) {
+                    result.segments.push({voice, from: cols[k], to: cols[k + 1], level: 1});
+                } else if (gap(k) < shortGap) {
+                    // isolated short note: stub towards the previous note, or the next one if first
+                    const stubTo = k > 0 ? cols[k - 1] : cols[k + 1];
+                    result.segments.push({voice, from: cols[k], to: stubTo, level: 1, stub: true});
+                }
+            }
+        });
+    });
+    return result;
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+// Draws stems and beams as an SVG overlay anchored in the table's first header cell
+function drawBeams(table, beams, items) {
+    const host = table.querySelector && table.querySelector("thead td");
+    if (!host) return;
+    let svg = host.querySelector("svg.beams");
+    if (!svg) {
+        svg = document.createElementNS(SVG_NS, "svg");
+        svg.setAttribute("class", "beams");
+        svg.setAttribute("aria-hidden", "true");
+        host.appendChild(svg);
+    }
+    svg.replaceChildren();
+    if (!beams.stems.length) return;
+    const hostRect = host.getBoundingClientRect();
+    const noteSpan = (item) => {
+        const cell = getClefCell(item.clefIndex, item.column, table);
+        return cell && cell.querySelector("span");
+    };
+    const fontSize = parseFloat(getComputedStyle(host.closest("table")).fontSize) || 32;
+    const stemLength = fontSize * 1.05;
+    const thickness = Math.max(2, fontSize / 9);
+    const add = (name, attrs) => {
+        const el = document.createElementNS(SVG_NS, name);
+        Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+        svg.appendChild(el);
+    };
+
+    beams.stems.forEach(group => {
+        const down = group.voice === "down";
+        // head position per column: lowest head for stems up, highest head for stems down
+        const heads = group.columns.map(column => {
+            const colItems = items.filter(it => it.column === column && it.down === down);
+            let best = null;
+            colItems.forEach(it => {
+                const span = noteSpan(it);
+                if (!span) return;
+                const r = span.getBoundingClientRect();
+                const y = r.top + r.height * HEAD_CENTER_Y - hostRect.top;
+                if (!best || (down ? y < best.y : y > best.y)) best = {y, r};
+            });
+            if (!best) return null;
+            const x = best.r.left + best.r.width * (down ? STEM_X_DOWN : STEM_X_UP) - hostRect.left;
+            return {column, x, y: best.y};
+        });
+        if (heads.some(h => h === null)) return;
+        const beamY = down ? Math.max(...heads.map(h => h.y)) + stemLength : Math.min(...heads.map(h => h.y)) - stemLength;
+        const byColumn = new Map(heads.map(h => [h.column, h]));
+        const lineOffset = down ? -thickness * 1.6 : thickness * 1.6;
+        heads.forEach(h => {
+            add("line", {x1: h.x, x2: h.x, y1: h.y, y2: down ? beamY + thickness / 2 : beamY - thickness / 2,
+                stroke: "currentColor", "stroke-width": 1.4});
+        });
+        beams.segments.filter(seg => seg.voice === group.voice && group.columns.includes(seg.from)).forEach(seg => {
+            const a = byColumn.get(seg.from);
+            let b = byColumn.get(seg.to);
+            if (!a || !b) return;
+            let x1 = a.x, x2 = b.x;
+            if (seg.stub) x2 = a.x + (b.x > a.x ? 1 : -1) * Math.min(Math.abs(b.x - a.x) / 2, fontSize * 0.35);
+            const y = beamY + seg.level * lineOffset;
+            add("line", {x1: Math.min(x1, x2) - 0.7, x2: Math.max(x1, x2) + 0.7, y1: y, y2: y,
+                stroke: "currentColor", "stroke-width": thickness});
+        });
+    });
 }
 
 ///////////////INPUT HANDLING/////////////////////////////////////////

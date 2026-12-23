@@ -776,3 +776,16 @@ a:hover {
 body:not(.pads-hidden) .extra-preview {
     display: none;
 }
+
+/* Beam overlay (stems and beams for grouped notes) */
+svg.beams {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+    height: 1px;
+    overflow: visible;
+    color: var(--note-color);
+    pointer-events: none;
+    z-index: 1;
+}
