@@ -12,3 +12,4 @@ service worker at ./sw.js
 images under ./img
 
 Once a feature/bug is implemented the service worker cache name must be updated with semantic versioning logic
+* Open in Drumtice button: opens the current groove in ../drumtice/?g=... (same share pattern)
