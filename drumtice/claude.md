@@ -20,3 +20,4 @@ scoring logic at ./drumtice_scoring.js
 midis under ./midi
 audio under ./audio
 images under ./img
+* Share: the settings dialog has a button that opens the current groove in GrooveLab (`../groovelab/?g=...`), and Drumtice opens GrooveLab share links (`?g=`) directly. Both use GrooveLab's compact pattern format (up to 4 bars, GrooveLab time signatures).

@@ -18,7 +18,7 @@ const NOTEHEAD_CHAR = "&#119128;"; // stemless head used under beams
 // Where the head/stem sit inside a rendered note span (fractions of its box)
 const HEAD_CENTER_Y = 0.5;
 const STEM_X_UP = 0.9;
-const STEM_X_DOWN = 0.1;
+const STEM_X_DOWN = 0.3;
 
 // Stem-down SVG note images for kick drum
 const QUARTER_DOWN_SVG = "<img src='img/quarter-down.svg' class='stem-down-note'>";
@@ -169,7 +169,7 @@ let footRow;
             }
         });
 
-        loadSong();
+        if (!loadSharedGroove()) loadSong();
 
     }
 })(window, document, undefined);
@@ -328,6 +328,21 @@ function validateImportedSong(data) {
     return { track, steps };
 }
 
+function registerImportedSong(data, track, steps, label) {
+    let option = Array.from(beatSelect.options).find(item => item.value === '__imported__');
+    if (!option) {
+        option = document.createElement('option');
+        option.value = '__imported__';
+        beatSelect.appendChild(option);
+    }
+    option.textContent = label;
+    importedSong = { data, track, steps };
+    beatSelect.value = option.value;
+    loadedBeatValue = option.value;
+    applySong(data, track, true, steps);
+    setSongTempo(data);
+}
+
 async function importSong(input) {
     const file = input.files[0];
     if (!file) return;
@@ -337,18 +352,7 @@ async function importSong(input) {
         if (request !== loadGeneration) return;
         const data = new Midi(arrayBuffer);
         const { track, steps } = validateImportedSong(data);
-        let option = Array.from(beatSelect.options).find(item => item.value === '__imported__');
-        if (!option) {
-            option = document.createElement('option');
-            option.value = '__imported__';
-            beatSelect.appendChild(option);
-        }
-        option.textContent = file.name.replace(/\.(mid|midi)$/i, '') || 'Imported track';
-        importedSong = { data, track, steps };
-        beatSelect.value = option.value;
-        loadedBeatValue = option.value;
-        applySong(data, track, true, steps);
-        setSongTempo(data);
+        registerImportedSong(data, track, steps, file.name.replace(/\.(mid|midi)$/i, '') || 'Imported track');
         document.getElementById('songStatus').textContent = 'Loaded: ' + file.name;
     } catch (error) {
         if (request !== loadGeneration) return;
@@ -883,7 +887,7 @@ function drawBeams(table, beams, items) {
             return {column, x, y: best.y};
         });
         if (heads.some(h => h === null)) return;
-        const beamY = down ? Math.max(...heads.map(h => h.y)) + stemLength : Math.min(...heads.map(h => h.y)) - stemLength;
+        const beamY = down ? Math.max(...heads.map(h => h.y)) + stemLength * 1.5 : Math.min(...heads.map(h => h.y)) - stemLength;
         const byColumn = new Map(heads.map(h => [h.column, h]));
         const lineOffset = down ? -thickness * 1.6 : thickness * 1.6;
         heads.forEach(h => {
@@ -901,6 +905,141 @@ function drawBeams(table, beams, items) {
                 stroke: "currentColor", "stroke-width": thickness});
         });
     });
+}
+
+///////////////// GrooveLab link compatibility /////////////////
+// Same compact ?g= pattern format as GrooveLab so grooves can move between apps.
+const GROOVELAB_NOTES = [52, 55, 56, 49, 46, 42, 51, 53, 50, 48, 38, 37, 45, 36, 44];
+// Extra General MIDI notes folded onto GrooveLab rows when sharing
+const GROOVELAB_ALIASES = {35: 13, 40: 10, 57: 3, 59: 6, 47: 9, 43: 12, 41: 12};
+const GROOVELAB_STICK_ROW = 15;
+const GROOVELAB_STICKING = ['', 'K', 'R', 'L'];
+const GROOVELAB_SIGNATURES = [[2, 4], [3, 4], [4, 4], [5, 4], [7, 4], [6, 8], [12, 8]];
+const GROOVELAB_MAX_BARS = 4;
+const GROOVELAB_VELOCITY = [0, 40, 80, 110];
+
+function grooveLabStepTicks(ppq, denominator) {
+    return denominator === 8 ? ppq / 2 : ppq / 4;
+}
+
+function encodeGrooveLabPattern() {
+    const ppq = midiData.header.ppq;
+    const signature = midiData.header.timeSignatures && midiData.header.timeSignatures[0];
+    const [numerator, denominator] = signature ? signature.timeSignature : [4, 4];
+    const sigIdx = GROOVELAB_SIGNATURES.findIndex(s => s[0] === numerator && s[1] === denominator);
+    if (sigIdx < 0) throw new Error("Time signature " + numerator + "/" + denominator + " is not supported by GrooveLab.");
+    const stepTicks = grooveLabStepTicks(ppq, denominator);
+    const barSteps = denominator === 8 ? numerator : numerator * 4;
+    const notes = midiData.tracks[drumTrack].notes;
+    const lastTick = notes.reduce((max, n) => Math.max(max, n.ticks), 0);
+    const bars = Math.min(GROOVELAB_MAX_BARS, Math.max(1, Math.floor(Math.round(lastTick / stepTicks) / barSteps) + 1));
+    const grids = Array.from({length: bars}, () => Array.from({length: 16}, () => Array(barSteps).fill(0)));
+    const place = (row, tick, value) => {
+        const step = Math.round(tick / stepTicks);
+        const bar = Math.floor(step / barSteps);
+        if (bar < bars) grids[bar][row][step % barSteps] = Math.max(grids[bar][row][step % barSteps], value);
+    };
+    notes.forEach(n => {
+        let row = GROOVELAB_NOTES.indexOf(n.midi);
+        if (row < 0) row = GROOVELAB_ALIASES[n.midi] === undefined ? -1 : GROOVELAB_ALIASES[n.midi];
+        if (row < 0) return;
+        const velocity = Math.round(n.velocity * 127);
+        place(row, n.ticks, velocity <= GHOST_VELOCITY_MAX ? 1 : velocity > ACCENT_VELOCITY_MIN ? 3 : 2);
+    });
+    ((midiData.header && midiData.header.meta) || []).forEach(e => {
+        const value = e.type === "text" ? GROOVELAB_STICKING.indexOf(String(e.text).trim()) : -1;
+        if (value > 0) place(GROOVELAB_STICK_ROW, e.ticks, value);
+    });
+    const bytes = [0, (bars << 4) | (sigIdx + 1), parseInt(bpmSelect.value)];
+    const bytesPerRow = Math.ceil(barSteps / 4);
+    grids.forEach(grid => {
+        let bitmask = 0;
+        grid.forEach((row, r) => { if (row.some(v => v > 0)) bitmask |= (1 << r); });
+        bytes.push((bitmask >> 8) & 0xFF, bitmask & 0xFF);
+        grid.forEach((row, r) => {
+            if (!(bitmask & (1 << r))) return;
+            for (let b = 0; b < bytesPerRow; b++) {
+                let value = 0;
+                for (let k = 0; k < 4; k++) value |= ((row[b * 4 + k] || 0) & 0x3) << (6 - k * 2);
+                bytes.push(value);
+            }
+        });
+    });
+    return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function decodeGrooveLabPattern(encoded) {
+    let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+    const bars = bytes[1] >> 4;
+    const sigIdx = (bytes[1] & 0x0F) - 1;
+    if (bars < 1 || bars > GROOVELAB_MAX_BARS || !GROOVELAB_SIGNATURES[sigIdx]) {
+        throw new Error("Unsupported GrooveLab link.");
+    }
+    const [numerator, denominator] = GROOVELAB_SIGNATURES[sigIdx];
+    const grooveSteps = denominator === 8 ? numerator : numerator * 4;
+    const bytesPerRow = Math.ceil(grooveSteps / 4);
+    const ppq = 480;
+    const stepTicks = grooveLabStepTicks(ppq, denominator);
+    const notes = [];
+    const meta = [];
+    let pos = 3;
+    for (let bar = 0; bar < bars; bar++) {
+        const bitmask = ((bytes[pos] || 0) << 8) | (bytes[pos + 1] || 0);
+        pos += 2;
+        for (let r = 0; r < 16; r++) {
+            if (!(bitmask & (1 << r))) continue;
+            for (let b = 0; b < bytesPerRow; b++) {
+                const value = bytes[pos++] || 0;
+                for (let k = 0; k < 4; k++) {
+                    const step = b * 4 + k;
+                    const level = (value >>> (6 - k * 2)) & 0x3;
+                    if (step >= grooveSteps || level === 0) continue;
+                    const ticks = (bar * grooveSteps + step) * stepTicks;
+                    if (r === GROOVELAB_STICK_ROW) {
+                        meta.push({type: "text", ticks, text: GROOVELAB_STICKING[level]});
+                    } else {
+                        notes.push({midi: GROOVELAB_NOTES[r], ticks, durationTicks: stepTicks - 1,
+                            velocity: GROOVELAB_VELOCITY[level] / 127});
+                    }
+                }
+            }
+        }
+    }
+    notes.sort((a, b) => a.ticks - b.ticks);
+    const data = {
+        header: {ppq, tempos: [{bpm: bytes[2] || 100}], timeSignatures: [{timeSignature: [numerator, denominator]}], meta},
+        tracks: [{instrument: {percussion: true}, notes}]
+    };
+    const barSixteenths = numerator * 16 / denominator;
+    return {data, steps: bars * barSixteenths};
+}
+
+// Opens a groove passed as ?g=... (a GrooveLab share link); returns true when handled
+function loadSharedGroove() {
+    const encoded = new URLSearchParams(window.location.search).get('g');
+    if (!encoded) return false;
+    try {
+        const { data, steps } = decodeGrooveLabPattern(encoded);
+        registerImportedSong(data, 0, steps, 'GrooveLab link');
+        document.getElementById('songStatus').textContent = 'Loaded GrooveLab groove';
+        return true;
+    } catch (error) {
+        console.error("Could not load shared groove:", error);
+        document.getElementById('songStatus').textContent = "Could not load link: " + error.message;
+        return false;
+    }
+}
+
+function openInGrooveLab() {
+    try {
+        const url = new URL('../groovelab/', window.location.href);
+        url.searchParams.set('g', encodeGrooveLabPattern());
+        window.location.href = url.toString();
+    } catch (error) {
+        document.getElementById('songStatus').textContent = error.message;
+    }
 }
 
 ///////////////INPUT HANDLING/////////////////////////////////////////

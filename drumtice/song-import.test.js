@@ -121,6 +121,7 @@ function createApp() {
             querySelectorAll: () => []
         },
         navigator: {},
+        atob, btoa,
         Midi: class { constructor(buffer) { return parseGrooveMidi(buffer); } },
         performance: { now: () => 0 },
         setTimeout: callback => { scheduled.push(callback); return scheduled.length; },
@@ -260,4 +261,39 @@ test('does not replace a newer track selection when an import finishes late', as
     assert.equal(app.elements.beatSelect.value, 'preset');
     assert.equal(app.elements.beatSelect.options.length, 1);
     assert.equal(vm.runInContext('usingImportedSong', app.context), false);
+});
+
+test('GrooveLab share links round-trip through Drumtice', () => {
+    for (const timeSigIdx of [2, 5]) {
+        const context = vm.createContext({
+            window: { AudioContext: class {} },
+            document: { createElement: () => ({ click() {} }) },
+            Blob, URL, atob, btoa, console
+        });
+        vm.runInContext(grooveScript, context);
+        context.sig = timeSigIdx;
+        const link = vm.runInContext(`
+            currentTimeSigIdx = sig;
+            nSteps = TIME_SIGNATURES[sig].steps;
+            measures = Array.from({length: MAX_MEASURES}, () =>
+                Array.from({length: N_INST}, () => Array(nSteps).fill(0)));
+            measures[0][13][0] = 2; measures[0][5][2] = 3; measures[0][10][4] = 1; measures[1][4][3] = 2;
+            measures[0][15][1] = 2;
+            beatSelect = { value: '0' };
+            bpmSelect = { value: '96' };
+            encodePattern();
+        `, context);
+
+        const app = createApp();
+        const { data } = app.context.decodeGrooveLabPattern(link);
+        assert.equal(data.header.tempos[0].bpm, 96);
+        app.context.decoded = data;
+        const again = vm.runInContext(`
+            midiData = decoded;
+            drumTrack = 0;
+            bpmSelect = { value: '96' };
+            encodeGrooveLabPattern();
+        `, app.context);
+        assert.equal(again, link);
+    }
 });
