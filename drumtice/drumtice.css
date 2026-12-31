@@ -421,6 +421,7 @@ select option {
 #playButton,
 #togglePadButton,
 #connectBluetoothMidiButton,
+#shareGrooveLabButton,
 #importSongButton {
     background: linear-gradient(180deg, #8b0000, #500000);
     color: #ecc;
@@ -440,6 +441,7 @@ select option {
 #playButton:hover,
 #togglePadButton:hover,
 #connectBluetoothMidiButton:hover,
+#shareGrooveLabButton:hover,
 #importSongButton:hover {
     background: linear-gradient(180deg, #aa1010, #600000);
     box-shadow:
@@ -450,6 +452,7 @@ select option {
 #playButton:active,
 #togglePadButton:active,
 #connectBluetoothMidiButton:active,
+#shareGrooveLabButton:active,
 #importSongButton:active {
     transform: translateY(1px);
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
@@ -458,6 +461,7 @@ select option {
 #playButton,
 #togglePadButton,
 #connectBluetoothMidiButton,
+#shareGrooveLabButton,
 #importSongButton {
     display: grid;
     place-items: center;
@@ -467,6 +471,7 @@ select option {
 
 #playButton svg,
 #togglePadButton svg,
+#shareGrooveLabButton svg,
 #importSongButton svg {
     width: 18px;
     height: 18px;

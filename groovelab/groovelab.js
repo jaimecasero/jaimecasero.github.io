@@ -1184,6 +1184,13 @@ function sharePattern() {
     }
 }
 
+// Opens the current groove in Drumtice, which reads the same ?g= pattern
+function openInDrumtice() {
+    const url = new URL('../drumtice/', window.location.href);
+    url.searchParams.set('g', encodePattern());
+    window.location.href = url.toString();
+}
+
 function fallbackCopy(text) {
     const ta = document.createElement('textarea');
     ta.value = text;
