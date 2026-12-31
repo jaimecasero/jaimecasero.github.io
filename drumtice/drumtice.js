@@ -18,7 +18,7 @@ const NOTEHEAD_CHAR = "&#119128;"; // stemless head used under beams
 // Where the head/stem sit inside a rendered note span (fractions of its box)
 const HEAD_CENTER_Y = 0.5;
 const STEM_X_UP = 0.9;
-const STEM_X_DOWN = 0.1;
+const STEM_X_DOWN = 0.3;
 
 // Stem-down SVG note images for kick drum
 const QUARTER_DOWN_SVG = "<img src='img/quarter-down.svg' class='stem-down-note'>";
@@ -883,7 +883,7 @@ function drawBeams(table, beams, items) {
             return {column, x, y: best.y};
         });
         if (heads.some(h => h === null)) return;
-        const beamY = down ? Math.max(...heads.map(h => h.y)) + stemLength : Math.min(...heads.map(h => h.y)) - stemLength;
+        const beamY = down ? Math.max(...heads.map(h => h.y)) + stemLength * 1.5 : Math.min(...heads.map(h => h.y)) - stemLength;
         const byColumn = new Map(heads.map(h => [h.column, h]));
         const lineOffset = down ? -thickness * 1.6 : thickness * 1.6;
         heads.forEach(h => {
